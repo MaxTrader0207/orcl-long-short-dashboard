@@ -200,7 +200,7 @@ function render(d) {
       ["前期餘額", wan(sh.prior_shares) + "股"]])}
       <ul style="margin-top:8px"><li>${has(sh.days_to_cover) && sh.days_to_cover < 3 ? "回補天數低，軋空條件不足" : "回補天數偏高，留意軋空風險"}</li></ul>
     </div>
-    <div class="card"><h3>選擇權籌碼</h3>
+    <div class="card"><h3>選擇權籌碼（${esc(op.asof || "—")}）</h3>
       ${has(cp) ? `<div class="bar"><i style="width:${cp}%;background:var(--long)"></i><i style="width:${100 - cp}%;background:var(--short)"></i></div>
       <div class="legend"><span style="--c:var(--long)">Call ${fx(cp, 0)}%</span><span style="--c:var(--short)">Put ${fx(100 - cp, 0)}%</span></div>` : ""}
       ${kv([["總未平倉", has(op.total_oi) ? wan(op.total_oi) + "口" : "—"], ["Put/Call（未平倉）", fx(op.pc_oi)], ["Put/Call（成交量）", fx(op.pc_vol)], ["價平 IV", has(op.atm_iv) ? fx(op.atm_iv, 1) + "%" : "—"]])}

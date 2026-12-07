@@ -160,7 +160,8 @@ def fetch_options(tk, spot) -> dict:
         call_vol += c["volume"].fillna(0).sum()
         put_vol += p["volume"].fillna(0).sum()
         per_exp[exp] = (coi + poi, c, p)
-    if not per_exp:
+    # Yahoo 在美股開盤前會把未平倉量歸零；數字不合理時視為沒抓到，沿用上一版
+    if not per_exp or call_oi + put_oi < 10000 or call_oi == 0 or put_oi == 0:
         return {}
     exp, (_, c, p) = max(per_exp.items(), key=lambda kv: kv[1][0])
     rows = []
@@ -173,6 +174,8 @@ def fetch_options(tk, spot) -> dict:
     try:
         atm = c.iloc[(c["strike"] - spot).abs().argsort()[:1]]
         atm_iv = num(atm["impliedVolatility"].iloc[0]) * 100
+        if atm_iv < 1:
+            atm_iv = None
     except Exception:
         pass
     return {
@@ -180,6 +183,7 @@ def fetch_options(tk, spot) -> dict:
         "pc_oi": put_oi / call_oi if call_oi else None,
         "pc_vol": put_vol / call_vol if call_vol else None,
         "top_expiry": exp, "top": rows[:6], "atm_iv": atm_iv,
+        "asof": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
     }
 
 
