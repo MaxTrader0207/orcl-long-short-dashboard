@@ -60,8 +60,36 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 svg{width:100%;height:auto;display:block}
 footer{margin-top:26px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--mute)}
 footer ul{padding-left:18px;margin:0}
+.top{display:grid;grid-template-columns:1.15fr 1fr;gap:10px}
+.top .card{padding:14px;min-width:0}
+.tl li>span{min-width:0;overflow-wrap:anywhere}
+.wrap{overflow-x:hidden}
+.top h3{font-size:15px;margin:0 0 10px}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:54px 1fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.tl li:last-child{border-bottom:none;padding-bottom:0}
+.tl .d{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl .tag{margin-bottom:2px}
+.concl{margin:0;padding-left:20px}
+.concl li{margin:6px 0}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px;margin-top:10px}
+.chip{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--c,var(--accent));border-radius:8px;padding:8px 10px}
+.chip .lab{font-size:11px;color:var(--mute)}
+.chip .val{font-weight:700;font-variant-numeric:tabular-nums}
+.chip .sub{font-size:11px;color:var(--mute)}
+.next{display:inline-block;background:var(--neubg);color:var(--neu);border:1px solid var(--neu);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600;margin-top:6px}
 #loading{padding:40px;text-align:center;color:var(--mute)}
-@media(max-width:640px){.summary{grid-template-columns:1fr}.px{text-align:left}.px .big{font-size:28px}h1{font-size:19px}}
+@media(max-width:860px){.top{grid-template-columns:1fr}}
+@media(max-width:640px){
+  .rt{min-width:0}.rt thead{display:none}
+  .rt tr{display:block;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .rt tr:last-child{border-bottom:none}
+  .rt td{display:flex;justify-content:space-between;gap:14px;border:none;padding:2px 0;text-align:right;white-space:normal}
+  .rt td::before{content:attr(data-l);color:var(--mute);text-align:left;white-space:nowrap;font-size:12px;font-weight:400}
+  .rt td.tk{font-size:17px;display:block;text-align:left}.rt td.tk::before{display:none}
+  .rt td.full{display:block;text-align:left;color:var(--mute);margin-top:4px}.rt td.full::before{display:none}
+  .rt td br{display:none}.rt td .tag{margin:0 0 0 6px}
+  .summary{grid-template-columns:1fr}.px{text-align:left}.px .big{font-size:28px}h1{font-size:19px}}
 </style>
 </head>
 <body>
@@ -109,17 +137,16 @@ function chart(h) {
 
 function instTable(list, extra, side) {
   const t = side === "long" ? "l" : "s";
-  const rows = list.map(i => `<tr>
-    <td class="tk">${esc(i.ticker)}</td>
-    <td>${esc(i.name)}<br><span class="tag ${/間接/.test(i.type) ? "g" : t}">${esc(i.type)}</span></td>
-    <td class="num">${esc(i.exposure)}</td>
-    <td class="num">${usd(i.price)}${has(i.change_pct) ? `<br><span class="${cls(i.change_pct)}">${pct(i.change_pct)}</span>` : ""}${i.price_note ? `<br><span class="tag g">${esc(i.price_note)}</span>` : (has(i.price) && i.asof ? `<br><span class="mute" style="font-size:11px">${md(i.asof)}</span>` : "")}</td>
-    <td class="num">${has(i.volume) ? wan(i.volume) + "股" : "—"}</td>
-    <td class="num">${i.ticker === "ORCL" ? "—" : big(i.aum)}</td>
-    <td class="num">${has(i.expense) ? fx(i.expense, 2) + "%" : "—"}</td>
-    <td>${esc(i.note)}</td></tr>`).join("") +
-    (extra || []).map(i => `<tr><td class="tk">${esc(i.ticker)}</td><td>${esc(i.name)}<br><span class="tag ${t}">${esc(i.type)}</span></td><td class="num">${esc(i.exposure)}</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td>${esc(i.note)}</td></tr>`).join("");
-  return `<div class="tblwrap"><table><thead><tr><th>代號</th><th>名稱／類型</th><th>曝險</th><th>最新價</th><th>成交量</th><th>規模 AUM</th><th>費用率</th><th>重點與風險</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const td = (l, v, c = "num") => `<td class="${c}" data-l="${l}"><span>${v}</span></td>`;
+  const row = (i, mk) => `<tr><td class="tk">${esc(i.ticker)}</td>
+    ${td("名稱", `${esc(i.name)}<br><span class="tag ${/間接/.test(i.type) ? "g" : t}">${esc(i.type)}</span>`, "")}
+    ${td("曝險", esc(i.exposure))}
+    ${td("最新價", mk ? `${usd(i.price)}${has(i.change_pct) ? `<br> <span class="${cls(i.change_pct)}">${pct(i.change_pct)}</span>` : ""}${i.price_note ? `<br><span class="tag g">${esc(i.price_note)}</span>` : ""}` : "—")}
+    ${td("成交量", mk && has(i.volume) ? wan(i.volume) + "股" : "—")}
+    ${td("規模 AUM", mk && i.ticker !== "ORCL" ? big(i.aum) : "—")}
+    ${td("費用率", mk && has(i.expense) ? fx(i.expense, 2) + "%" : "—")}
+    <td class="full">${esc(i.note)}</td></tr>`;
+  return `<div class="tblwrap"><table class="rt"><thead><tr><th>代號</th><th>名稱／類型</th><th>曝險</th><th>最新價</th><th>成交量</th><th>規模 AUM</th><th>費用率</th><th>重點與風險</th></tr></thead><tbody>${list.map(i => row(i, true)).join("")}${(extra || []).map(i => row(i, false)).join("")}</tbody></table></div>`;
 }
 
 function render(d) {
@@ -148,21 +175,38 @@ function render(d) {
     <div class="ts">行情日 ${esc(q.asof || "—")}（美股收盤）｜資料更新 ${esc(updTxt)}${d.source === "seed" ? "｜種子資料" : ""}</div>
   </div>
 </header>`;
-  if (m.alert) h += `<div class="alert"><b>事件焦點：</b>${esc(m.alert)}</div>`;
+  const fromLo = has(q.low52) && has(q.price) ? (q.price / q.low52 - 1) * 100 : null;
+  const liq = l => l.filter(i => i.ticker !== "ORCL" && !/間接/.test(i.type) && has(i.volume)).sort((x, y) => y.volume - x.volume)[0];
+  const lq = liq(longs), sq = liq(shorts);
+  const tagc = t => t === "利多" ? "l" : t === "利空" ? "s" : "n";
+  const chip = (lab, val, sub, c) => `<div class="chip" style="--c:${c}"><div class="lab">${lab}</div><div class="val">${val}</div><div class="sub">${sub}</div></div>`;
+  const ne2 = m.next_event;
+  const days = ne2 ? Math.ceil((new Date(ne2.date + "T21:00:00Z") - Date.now()) / 864e5) : null;
+  h += `<h2 style="margin-top:0">近期焦點與結論 <span class="tag g">人工維護 ${esc(m.asof || "")}</span></h2>
+  <div class="top">
+    <div class="card"><h3>結論</h3><ol class="concl">${(m.conclusion || []).map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>
+    <div class="card"><h3>近期焦點</h3>
+      ${ne2 && days >= 0 ? `<div class="next" style="margin:0 0 8px">下一個催化劑：${esc(md(ne2.date))} ${esc(ne2.text)}（${days === 0 ? "今天" : "還有 " + days + " 天"}）</div>` : ""}
+      <ul class="tl">${(m.focus || []).map(f => `<li><span class="d">${esc(f.date)}</span><span><span class="tag ${tagc(f.tag)}">${esc(f.tag)}</span> ${esc(f.text)}</span></li>`).join("")}</ul></div>
+  </div>
+  <div class="chips">
+    ${chip("價格位置", `距 52 週低 ${pct(fromLo, 1)}`, `距 52 週高 ${pct(fromHi, 1)}`, "var(--short)")}
+    ${chip("分析師目標均價", `隱含 ${pct(upside, 0)}`, `${usd(a.target_mean)}｜區間 ${usd(a.target_low, 0)}–${usd(a.target_high, 0)}`, "var(--long)")}
+    ${chip("信用市場", has(cr.cds_5y_bp) ? `CDS ${fx(cr.cds_5y_bp, 0)} bp` : "—", esc([cr.cds_note, cr.rating && "信評 " + cr.rating].filter(Boolean).join("｜")), "var(--neu)")}
+    ${chip("空單", has(sh.pct_float) ? `佔流通 ${fx(sh.pct_float)}%` : "—", `回補 ${fx(sh.days_to_cover)} 天｜${esc(md(sh.asof))} 結算`, "var(--accent)")}
+    ${chip("選擇權", has(op.pc_oi) ? `Put/Call ${fx(op.pc_oi)}` : "—", `未平倉 ${has(op.total_oi) ? wan(op.total_oi) + "口" : "—"}｜${esc(md(op.asof))}`, "var(--accent)")}
+    ${chip("流動性最佳工具", `多 ${lq ? esc(lq.ticker) : "—"}／空 ${sq ? esc(sq.ticker) : "—"}`, `${lq ? wan(lq.volume) + "股" : "—"}／${sq ? wan(sq.volume) + "股" : "—"}`, "#5b6677")}
+  </div>`;
   if (d.errors && d.errors.length) h += `<div class="err">⚠ 本次更新有 ${d.errors.length} 項抓取失敗，已沿用舊值：${esc(d.errors.slice(0, 4).join("；"))}${d.errors.length > 4 ? "…" : ""}</div>`;
 
-  h += `<div class="grid k4">
+  h += `<h2>關鍵數據</h2><div class="grid k4">
     ${kpi("市值", big(q.market_cap), has(q.shares_out) ? "流通股數 " + fx(q.shares_out / 1e9, 2) + "B" : "")}
     ${kpi("52 週區間", fx(q.low52) + " – " + fx(q.high52), `距高點 <span class="${cls(fromHi)}">${pct(fromHi, 1)}</span>`)}
     ${kpi("年初至今", pct(q.ytd_pct), "", cls(q.ytd_pct))}
     ${kpi("本益比（TTM）", has(q.pe) ? fx(q.pe, 1) + "x" : "—", `EPS ${fx(q.eps)}｜P/S ${fx(q.ps)}`)}
     ${kpi("股利殖利率", has(q.div_yield) ? fx(q.div_yield) + "%" : "—", has(q.div_rate) ? "年配 " + usd(q.div_rate) : "")}
     ${kpi("成交量", has(q.volume) ? fx(q.volume / 1e6, 1) + "M" : "—", has(volx) ? `均量 ${fx(q.avg_volume / 1e6, 1)}M（${fx(volx, 1)} 倍）` : "")}
-    ${kpi("5 年期 CDS", has(cr.cds_5y_bp) ? fx(cr.cds_5y_bp) + " bp" : "—", esc((cr.cds_note || "") + (cr.rating ? "｜信評 " + cr.rating : "")) + ' <span class="tag g">人工</span>', "warn")}
-    ${kpi("分析師目標均價", usd(a.target_mean), `${has(a.count) ? fx(a.count, 0) + " 家｜" : ""}區間 ${usd(a.target_low, 0)}–${usd(a.target_high, 0)}`)}
   </div>
-
-  <h2>近期收盤走勢</h2><div class="card">${chart(d.history)}</div>
 
   <h2>多空總表（一覽）</h2>
   <div class="summary">
@@ -182,7 +226,8 @@ function render(d) {
   <h2 class="l">做多標的明細</h2>${instTable(longs, ne.long, "long")}
   <h2 class="s">做空標的明細</h2>${instTable(shorts, ne.short, "short")}`;
 
-  if ((m.unconfirmed || []).length) h += `<h2 class="n">收益型／尚未確認上市</h2><div class="tblwrap"><table><thead><tr><th>代號</th><th>名稱</th><th>狀態</th><th>說明</th></tr></thead><tbody>${m.unconfirmed.map(u => `<tr><td class="tk">${esc(u.ticker)}</td><td>${esc(u.name)}</td><td><span class="tag n">未確認</span></td><td>${esc(u.note)}</td></tr>`).join("")}</tbody></table></div>`;
+  h += `<h2>近期收盤走勢</h2><div class="card">${chart(d.history)}</div>`;
+  if ((m.unconfirmed || []).length) h += `<h2 class="n">收益型／尚未確認上市</h2><div class="tblwrap"><table style="min-width:520px"><thead><tr><th>代號</th><th>名稱</th><th>狀態</th><th>說明</th></tr></thead><tbody>${m.unconfirmed.map(u => `<tr><td class="tk">${esc(u.ticker)}</td><td>${esc(u.name)}</td><td><span class="tag n">未確認</span></td><td>${esc(u.note)}</td></tr>`).join("")}</tbody></table></div>`;
 
   h += `<h2>基本面 <span class="tag g">人工維護 ${esc(m.asof || "")}</span></h2><div class="grid c2">${(m.cards || []).map(c => `<div class="card"><h3>${esc(c.title)}</h3>${c.rows ? kv(c.rows) : ul(c.list)}</div>`).join("")}</div>`;
 
