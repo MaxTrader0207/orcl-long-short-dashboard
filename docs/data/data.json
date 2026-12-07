@@ -1,6 +1,6 @@
 {
- "updated_at": "2026-12-07T07:00:00Z",
- "source": "seed",
+ "updated_at": "2026-12-07T08:00:57Z",
+ "source": "yfinance",
  "errors": [],
  "instruments": [
   {
@@ -10,10 +10,10 @@
    "type": "現股",
    "exposure": "+1x",
    "note": "流動性最佳；無槓桿耗損",
-   "price": 97.52,
-   "change": null,
-   "change_pct": -9.44,
-   "volume": 56511500,
+   "price": 97.5199966430664,
+   "change": -10.170005798339844,
+   "change_pct": -9.443778965343885,
+   "volume": 56511500.0,
    "aum": null,
    "expense": null,
    "asof": "2026-12-04",
@@ -26,11 +26,11 @@
    "type": "2 倍做多",
    "exposure": "+2x 日報酬",
    "note": "長抱有複利耗損；股價過低時留意反向分割",
-   "price": 2.92,
-   "change": null,
-   "change_pct": -19.11,
-   "volume": 10194676,
-   "aum": 74760000.0,
+   "price": 2.9200000762939453,
+   "change": -0.6899998188018799,
+   "change_pct": -19.11356894329118,
+   "volume": 10149200.0,
+   "aum": 74758768.0,
    "expense": 0.97,
    "asof": "2026-12-04",
    "price_note": null
@@ -42,14 +42,14 @@
    "type": "2 倍做多",
    "exposure": "+2x 日報酬",
    "note": "規模最大的 ORCL 槓桿 ETF；費用高於 ORCU",
-   "price": 8.4,
-   "change": null,
-   "change_pct": null,
-   "volume": null,
-   "aum": 118900000.0,
+   "price": 8.15999984741211,
+   "change": -1.9099998474121094,
+   "change_pct": -18.967228453778517,
+   "volume": 3599800.0,
+   "aum": 126142704.0,
    "expense": 1.31,
    "asof": "2026-12-04",
-   "price_note": "12/4 盤中價"
+   "price_note": null
   },
   {
    "ticker": "ORAC",
@@ -58,12 +58,12 @@
    "type": "2 倍做多",
    "exposure": "+2x 日報酬",
    "note": "規模極小、流動性差，買賣價差風險高",
-   "price": null,
-   "change": null,
-   "change_pct": null,
-   "volume": null,
-   "aum": 591000.0,
-   "expense": null,
+   "price": 8.8100004196167,
+   "change": -2.0099992752075195,
+   "change_pct": -18.576703621988166,
+   "volume": 16900.0,
+   "aum": 627527.0,
+   "expense": 0.45,
    "asof": "2026-12-04",
    "price_note": null
   },
@@ -74,11 +74,11 @@
    "type": "間接",
    "exposure": "ORCL 6.51%",
    "note": "軟體類股籃子，ORCL 影響被稀釋",
-   "price": null,
-   "change": null,
-   "change_pct": null,
-   "volume": null,
-   "aum": 11950000000.0,
+   "price": 100.91999816894531,
+   "change": -1.3300018310546875,
+   "change_pct": -1.300735287095045,
+   "volume": 7748200.0,
+   "aum": 11991692288.0,
    "expense": 0.38,
    "asof": "2026-12-04",
    "price_note": null
@@ -90,11 +90,11 @@
    "type": "間接",
    "exposure": "ORCL 6.41%",
    "note": "科技股利型",
-   "price": null,
-   "change": null,
-   "change_pct": null,
-   "volume": null,
-   "aum": 4180000000.0,
+   "price": 108.33000183105469,
+   "change": -3.1199951171875,
+   "change_pct": -2.799457337478828,
+   "volume": 229100.0,
+   "aum": 4175527936.0,
    "expense": 0.5,
    "asof": "2026-12-04",
    "price_note": null
@@ -106,11 +106,11 @@
    "type": "間接／收益",
    "exposure": "ORCL 6.62%",
    "note": "賣 Call 收權利金，上檔受限",
-   "price": null,
-   "change": null,
-   "change_pct": null,
-   "volume": null,
-   "aum": 585900000.0,
+   "price": 34.875,
+   "change": -1.095001220703125,
+   "change_pct": -3.0442067932788364,
+   "volume": 144000.0,
+   "aum": 596978176.0,
    "expense": 0.65,
    "asof": "2026-12-04",
    "price_note": null
@@ -122,11 +122,11 @@
    "type": "間接",
    "exposure": "ORCL 4.09%",
    "note": "網路類股籃子",
-   "price": null,
-   "change": null,
-   "change_pct": null,
-   "volume": null,
-   "aum": 5000000000.0,
+   "price": 264.5799865722656,
+   "change": -1.860015869140625,
+   "change_pct": -0.698099328966062,
+   "volume": 236700.0,
+   "aum": 4924574208.0,
    "expense": 0.49,
    "asof": "2026-12-04",
    "price_note": null
@@ -138,11 +138,11 @@
    "type": "間接",
    "exposure": "ORCL 4.03%",
    "note": "資料中心／數位主題",
-   "price": null,
-   "change": null,
-   "change_pct": null,
-   "volume": null,
-   "aum": 914400000.0,
+   "price": 76.41999816894531,
+   "change": -4.260002136230469,
+   "change_pct": -5.280121616406563,
+   "volume": 109400.0,
+   "aum": 961259584.0,
    "expense": 0.49,
    "asof": "2026-12-04",
    "price_note": null
@@ -154,11 +154,11 @@
    "type": "間接",
    "exposure": "ORCL 7.32%",
    "note": "規模很小；與 OpenAI 風險高度同向",
-   "price": null,
-   "change": null,
-   "change_pct": null,
-   "volume": null,
-   "aum": 5200000.0,
+   "price": 18.229999542236328,
+   "change": -1.1900005340576172,
+   "change_pct": -6.127706124523935,
+   "volume": 9400.0,
+   "aum": 4942509.0,
    "expense": 0.59,
    "asof": "2026-12-04",
    "price_note": null
@@ -170,14 +170,14 @@
    "type": "反向 1 倍",
    "exposure": "−1x 日報酬",
    "note": "不需融券帳戶即可放空；規模小、量少",
-   "price": 35.64,
-   "change": null,
-   "change_pct": -0.45,
-   "volume": null,
-   "aum": 7200000.0,
+   "price": 39.016998291015625,
+   "change": 3.3349990844726562,
+   "change_pct": 9.34644683210777,
+   "volume": 36800.0,
+   "aum": 6949437.0,
    "expense": 0.97,
-   "asof": "2026-12-03",
-   "price_note": "12/3 NAV"
+   "asof": "2026-12-04",
+   "price_note": null
   },
   {
    "ticker": "ORCZ",
@@ -186,14 +186,14 @@
    "type": "反向 2 倍",
    "exposure": "−2x 日報酬",
    "note": "規模極小、費用最高；複利耗損顯著，僅適合極短線",
-   "price": 21.79,
-   "change": null,
-   "change_pct": 3.66,
-   "volume": 43920,
-   "aum": 3200000.0,
+   "price": 25.700000762939453,
+   "change": 4.120000839233398,
+   "change_pct": 19.091755578309776,
+   "volume": 448500.0,
+   "aum": 3181073.0,
    "expense": 1.49,
-   "asof": "2026-12-02",
-   "price_note": "12/2 收盤"
+   "asof": "2026-12-04",
+   "price_note": null
   },
   {
    "ticker": "BERZ",
@@ -202,11 +202,11 @@
    "type": "反向 3 倍／間接",
    "exposure": "ORCL 6.45%",
    "note": "放空整籃大型科技股，非純 ORCL；ETN 有發行人信用風險",
-   "price": null,
-   "change": null,
-   "change_pct": null,
-   "volume": null,
-   "aum": 12000000.0,
+   "price": 24.149999618530273,
+   "change": 2.6700000762939453,
+   "change_pct": 12.43016821785261,
+   "volume": 54700.0,
+   "aum": 8310214.0,
    "expense": 0.95,
    "asof": "2026-12-04",
    "price_note": null
@@ -397,84 +397,176 @@
   }
  },
  "quote": {
-  "price": 97.52,
-  "change": -10.17,
-  "change_pct": -9.44,
-  "prev_close": 107.69,
+  "price": 97.5199966430664,
+  "change": -10.170005798339844,
+  "change_pct": -9.443778965343885,
+  "prev_close": 107.69000244140625,
   "asof": "2026-12-04",
-  "volume": 56511500,
-  "avg_volume": 36000000.0,
-  "market_cap": 304040000000.0,
-  "shares_out": 3120000000.0,
+  "volume": 56511500.0,
+  "avg_volume": 35717533.0,
+  "market_cap": 304038871040.0,
+  "shares_out": 3117708046.0,
   "high52": 250.25,
   "low52": 96.66,
-  "pe": 15.07,
-  "ps": 3.99,
-  "eps": 6.47,
+  "pe": 15.285266,
+  "ps": 4.2359405,
+  "eps": 6.38,
   "div_rate": 2.0,
-  "div_yield": 2.05,
-  "ytd_pct": -49.97
+  "div_yield": 2.0508614323688024,
+  "ytd_pct": -49.966653937309246,
+  "forward_pe": 8.818308
  },
  "analyst": {
-  "target_mean": 236.18,
-  "target_low": 110,
-  "target_high": 400,
-  "count": 43,
-  "rating": "buy"
+  "target_mean": 236.184,
+  "target_low": 110.0,
+  "target_high": 400.0,
+  "count": 40.0,
+  "rating": "strong_buy"
  },
  "ownership": {
-  "inst_pct": 43.5,
-  "insider_pct": 38.3
- },
- "short": {
-  "shares": 52367533,
-  "prior_shares": 46405138,
-  "pct_float": 2.81,
-  "pct_out": 1.68,
-  "days_to_cover": 1.06,
-  "asof": "2026-11-13"
- },
- "options": {
-  "total_oi": 3817466,
-  "call_oi": 2023257,
-  "put_oi": 1756034,
-  "pc_oi": 0.87,
-  "top_expiry": "2026-12-18",
-  "atm_iv": null,
-  "top": [
+  "inst_pct": 44.571,
+  "insider_pct": 37.439,
+  "top_holders": [
    {
-    "type": "Call",
-    "strike": 150,
-    "oi": 40540,
-    "last": 0.26
+    "name": "Blackrock Inc.",
+    "shares": 150137560.0,
+    "pct": 4.97
    },
    {
-    "type": "Call",
-    "strike": 140,
-    "oi": 37610,
-    "last": 0.49
+    "name": "Vanguard Capital Management LLC",
+    "shares": 113125668.0,
+    "pct": 3.74
    },
    {
-    "type": "Put",
-    "strike": 90,
-    "oi": 35100,
-    "last": 4.8
+    "name": "State Street Corporation",
+    "shares": 79256341.0,
+    "pct": 2.6199998
    },
    {
-    "type": "Call",
-    "strike": 250,
-    "oi": 29240,
-    "last": 0.02
+    "name": "Capital Research Global Investors",
+    "shares": 67564670.0,
+    "pct": 2.23
    },
    {
-    "type": "Call",
-    "strike": 145,
-    "oi": 28480,
-    "last": 0.34
+    "name": "Vanguard Portfolio Management LLC",
+    "shares": 57991174.0,
+    "pct": 1.9199998999999999
+   },
+   {
+    "name": "Geode Capital Management, LLC",
+    "shares": 40394950.0,
+    "pct": 1.34000005
+   },
+   {
+    "name": "Morgan Stanley",
+    "shares": 30362795.0,
+    "pct": 1.0
+   },
+   {
+    "name": "FMR, LLC",
+    "shares": 26517829.0,
+    "pct": 0.88
    }
   ]
  },
+ "short": {
+  "shares": 52367533.0,
+  "prior_shares": 47521444.0,
+  "pct_float": 2.6800001,
+  "pct_out": 1.68,
+  "days_to_cover": 1.28,
+  "asof": "2026-11-13"
+ },
+ "options": {
+  "total_oi": 54.0,
+  "call_oi": 0.0,
+  "put_oi": 54.0,
+  "pc_oi": 0.87,
+  "top_expiry": "2028-01-21",
+  "atm_iv": 0.0010000000000000002,
+  "top": [
+   {
+    "type": "Put",
+    "strike": 370.0,
+    "oi": 44.0,
+    "last": 248.0,
+    "iv": 0.0010000000000000002
+   },
+   {
+    "type": "Call",
+    "strike": 55.0,
+    "oi": 0.0,
+    "last": 50.0,
+    "iv": 0.0010000000000000002
+   },
+   {
+    "type": "Call",
+    "strike": 60.0,
+    "oi": 0.0,
+    "last": 47.19,
+    "iv": 0.0010000000000000002
+   },
+   {
+    "type": "Call",
+    "strike": 65.0,
+    "oi": 0.0,
+    "last": 44.05,
+    "iv": 0.0010000000000000002
+   },
+   {
+    "type": "Call",
+    "strike": 70.0,
+    "oi": 0.0,
+    "last": 41.0,
+    "iv": 0.0010000000000000002
+   },
+   {
+    "type": "Put",
+    "strike": 55.0,
+    "oi": 0.0,
+    "last": 6.42,
+    "iv": 12.500875
+   }
+  ],
+  "pc_vol": 0.8073493769216896
+ },
  "history": [
+  [
+   "2026-10-23",
+   126.16
+  ],
+  [
+   "2026-10-26",
+   126.06
+  ],
+  [
+   "2026-10-27",
+   130.53
+  ],
+  [
+   "2026-10-28",
+   144.54
+  ],
+  [
+   "2026-10-29",
+   139.56
+  ],
+  [
+   "2026-10-30",
+   130.67
+  ],
+  [
+   "2026-11-02",
+   119.22
+  ],
+  [
+   "2026-11-03",
+   126.19
+  ],
+  [
+   "2026-11-04",
+   123.73
+  ],
   [
    "2026-11-05",
    115.16
