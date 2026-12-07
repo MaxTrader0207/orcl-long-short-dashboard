@@ -2,7 +2,7 @@
 
 Oracle (NYSE: ORCL) 相關可交易標的總表（多空分立），含股價、基本面與籌碼面。
 
-- **前端**：`docs/index.html`（GitHub Pages，讀取 `docs/data/data.json`）
+- **前端**：桌機版 `docs/index.html`、手機版 `docs/m/index.html`（GitHub Pages，皆讀取 `docs/data/data.json`）
 - **後端**：`backend/fetch_data.py`（GitHub Actions 每個美股交易日收盤後執行，用 yfinance 抓資料）
 
 ## 結構

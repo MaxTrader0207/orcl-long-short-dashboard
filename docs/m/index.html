@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ORCL 多空">
+<title>ORCL 多空｜手機版</title>
+<style>
+:root{
+  --bg:#0d1117;--panel:#161c26;--panel2:#1d2531;--line:#2a3443;--text:#e6edf3;--mute:#93a1b3;
+  --long:#ff5a5f;--longbg:rgba(255,90,95,.13);--short:#2ecc8f;--shortbg:rgba(46,204,143,.13);
+  --neu:#f0b429;--neubg:rgba(240,180,41,.13);--accent:#58a6ff;
+  --top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);overscroll-behavior-y:contain}
+body{font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:15px;line-height:1.55;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:var(--accent);text-decoration:none}
+.num{font-variant-numeric:tabular-nums}
+.up{color:var(--long)} .dn{color:var(--short)} .warn{color:var(--neu)} .mute{color:var(--mute)}
+
+/* 頂部固定列 */
+.hd{position:sticky;top:0;z-index:20;background:rgba(13,17,23,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:calc(var(--top) + 8px) 14px 8px}
+.hd .row{display:flex;align-items:center;gap:10px}
+.hd .tk{font-weight:800;font-size:17px}
+.hd .px{font-weight:800;font-size:20px}
+.hd .chg{font-weight:700;font-size:14px;white-space:nowrap}
+.hd .sp{flex:1}
+.ibtn{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);font-size:18px}
+.ibtn.spin span{display:inline-block;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.hd .meta{font-size:11.5px;color:var(--mute);margin-top:2px}
+
+main{padding:12px 12px calc(84px + var(--bot))}
+.page{display:none;animation:fd .18s ease}
+.page.on{display:block}
+@keyframes fd{from{opacity:.3;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+h2{font-size:16px;margin:20px 2px 10px;display:flex;align-items:center;gap:8px}
+h2:first-child{margin-top:4px}
+h2 .tag{font-weight:500}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;white-space:nowrap;vertical-align:1px}
+.tag.l{background:var(--longbg);color:var(--long)} .tag.s{background:var(--shortbg);color:var(--short)}
+.tag.n{background:var(--neubg);color:var(--neu)} .tag.g{background:#263042;color:var(--mute)}
+
+.next{display:flex;gap:10px;align-items:center;background:var(--neubg);border:1px solid var(--neu);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.next .dd{font-size:26px;font-weight:800;color:var(--neu);line-height:1}
+.next .dd small{display:block;font-size:11px;font-weight:600;text-align:center}
+.next .tx{font-size:14px}
+.next .tx b{display:block;color:var(--neu)}
+
+ol.concl{margin:0;padding-left:20px}
+ol.concl li{margin:0 0 8px} ol.concl li:last-child{margin:0}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{padding:10px 0;border-bottom:1px solid var(--line)}
+.tl li:first-child{padding-top:0} .tl li:last-child{border:0;padding-bottom:0}
+.tl .d{font-weight:700;margin-right:6px}
+
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.chip{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:12px;padding:10px 11px;min-width:0}
+.chip .lab{font-size:12px;color:var(--mute)}
+.chip .val{font-weight:800;font-size:16px;margin:2px 0}
+.chip .sub{font-size:11.5px;color:var(--mute);overflow-wrap:anywhere}
+
+.kv{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0}
+.kv dt{color:var(--mute);white-space:nowrap} .kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.card h3{margin:0 0 10px;font-size:15px}
+.kv.stk{grid-template-columns:1fr;gap:0}
+.kv.stk dt{font-size:12.5px;padding-top:9px;border-top:1px solid var(--line)}
+.kv.stk dt:first-child{border:0;padding-top:0}
+.kv.stk dd{text-align:left;padding:1px 0 0}
+ul.pl{margin:0;padding-left:18px} ul.pl li{margin:0 0 6px} ul.pl li:last-child{margin:0}
+
+.side{border-radius:14px;padding:14px;border:1px solid;margin-bottom:10px}
+.side.l{background:var(--longbg);border-color:var(--long)} .side.s{background:var(--shortbg);border-color:var(--short)}
+.side h3{margin:0 0 8px;font-size:15px} .side.l h3{color:var(--long)} .side.s h3{color:var(--short)}
+
+/* 走勢圖 */
+.chart{position:relative;touch-action:pan-y}
+.chart svg{width:100%;height:auto;display:block}
+.chart .tip{position:absolute;top:2px;left:0;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:12px;pointer-events:none;white-space:nowrap;transform:translateX(-50%);display:none}
+.seg{display:flex;background:var(--panel2);border-radius:10px;padding:3px;gap:3px;margin-bottom:10px}
+.seg button{flex:1;min-height:36px;border-radius:8px;font-size:13.5px;color:var(--mute);font-weight:600}
+.seg button.on{background:var(--panel);color:var(--text);box-shadow:0 0 0 1px var(--line)}
+
+/* 標的卡片 */
+.tools{position:sticky;top:calc(var(--hd,70px));z-index:10;background:var(--bg);padding:6px 0 8px;margin:0 -2px}
+.ic{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.ic .h{display:flex;align-items:center;gap:10px;padding:12px 14px;width:100%;text-align:left;min-height:64px}
+.ic .t{font-weight:800;font-size:18px;line-height:1.2}
+.ic .nm{font-size:12.5px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ic .il{flex:1;min-width:0}
+.ic .ir{text-align:right;white-space:nowrap}
+.ic .p{font-weight:800;font-size:17px}
+.ic .c{font-size:13px;font-weight:700}
+.ic .ar{color:var(--mute);font-size:12px;transition:transform .2s;margin-left:2px}
+.ic.open .ar{transform:rotate(180deg)}
+.ic .b{display:none;padding:0 14px 14px;border-top:1px solid var(--line)}
+.ic.open .b{display:block}
+.ic .b .kv{margin-top:12px}
+.ic .note{margin-top:10px;font-size:13.5px;color:var(--text);background:var(--panel2);border-radius:10px;padding:9px 11px}
+.ic .lk{display:inline-flex;align-items:center;min-height:40px;margin-top:6px;font-size:14px}
+.sub3{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+.empty{color:var(--mute);text-align:center;padding:20px}
+
+.bar{height:12px;border-radius:99px;overflow:hidden;display:flex;background:#263042;margin:4px 0 8px}
+.bar i{display:block;height:100%}
+.legend{font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:10px}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:var(--c)}
+
+details.card{padding:0}
+details.card summary{list-style:none;padding:14px;font-weight:700;display:flex;align-items:center;min-height:52px}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"▾";margin-left:auto;color:var(--mute);transition:transform .2s}
+details.card[open] summary::after{transform:rotate(180deg)}
+details.card>div{padding:0 14px 14px}
+
+.err{background:var(--panel2);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;color:var(--mute)}
+.foot{font-size:12px;color:var(--mute);margin-top:18px}
+.foot ul{padding-left:18px;margin:0} .foot li{margin-bottom:4px}
+
+/* 底部分頁列 */
+nav.tb{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(18,23,31,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:var(--bot)}
+nav.tb button{min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;color:var(--mute);font-weight:600}
+nav.tb button .i{font-size:19px;line-height:1}
+nav.tb button.on{color:var(--text)}
+nav.tb button.on[data-p=long]{color:var(--long)} nav.tb button.on[data-p=short]{color:var(--short)}
+nav.tb button.on[data-p=ov],nav.tb button.on[data-p=fu],nav.tb button.on[data-p=ch]{color:var(--accent)}
+#loading{padding:60px 20px;text-align:center;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:calc(74px + var(--bot));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:7px 14px;font-size:13px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(min-width:700px){main,.hd .in{max-width:640px;margin:0 auto}}
+</style>
+</head>
+<body>
+<header class="hd" id="hd"><div class="in">
+  <div class="row">
+    <span class="tk">ORCL</span>
+    <span class="px num" id="hPx">—</span>
+    <span class="chg num" id="hChg"></span>
+    <span class="sp"></span>
+    <a class="ibtn" href="../" aria-label="切換到桌機版" title="桌機版">🖥</a>
+    <button class="ibtn" id="rf" aria-label="重新整理資料"><span>↻</span></button>
+  </div>
+  <div class="meta" id="hMeta">資料載入中…</div>
+</div></header>
+
+<main>
+  <div id="loading">資料載入中…</div>
+  <section class="page" id="p-ov"></section>
+  <section class="page" id="p-long"></section>
+  <section class="page" id="p-short"></section>
+  <section class="page" id="p-fu"></section>
+  <section class="page" id="p-ch"></section>
+</main>
+
+<nav class="tb" id="tb" aria-label="分頁">
+  <button data-p="ov"><span class="i">◎</span>總覽</button>
+  <button data-p="long"><span class="i">▲</span>做多</button>
+  <button data-p="short"><span class="i">▼</span>做空</button>
+  <button data-p="fu"><span class="i">▤</span>基本面</button>
+  <button data-p="ch"><span class="i">◫</span>籌碼</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- 工具 ----------
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const has = v => v !== null && v !== undefined && !Number.isNaN(v);
+const fx = (v, d = 2) => has(v) ? Number(v).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d}) : "—";
+const usd = (v, d = 2) => has(v) ? "$" + fx(v, d) : "—";
+const big = v => !has(v) ? "—" : v >= 1e12 ? "$" + fx(v / 1e12, 2) + "T" : v >= 1e9 ? "$" + fx(v / 1e9, 2) + "B" : v >= 1e6 ? "$" + fx(v / 1e6, 1) + "M" : "$" + fx(v / 1e3, 0) + "K";
+const wan = v => !has(v) ? "—" : v >= 1e8 ? fx(v / 1e8, 2) + " 億" : fx(v / 1e4, 0) + " 萬";
+const cls = v => !has(v) ? "mute" : v > 0 ? "up" : v < 0 ? "dn" : "mute";
+const pct = (v, d = 2) => has(v) ? (v > 0 ? "+" : "") + fx(v, d) + "%" : "—";
+const md = s => s ? String(s).slice(5).replace("-", "/") : "—";
+const kv = (rows, c = "") => '<dl class="kv ' + c + '">' + rows.map(r => `<dt>${esc(r[0])}</dt><dd>${r[2] ? r[1] : esc(r[1])}</dd>`).join("") + "</dl>";
+const ul = a => '<ul class="pl">' + (a || []).map(x => `<li>${esc(x)}</li>`).join("") + "</ul>";
+const toast = t => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 1600); };
+
+let D = null;
+const UI = {long: {f: "all", s: "vol"}, short: {f: "all", s: "vol"}, range: 0};
+
+// ---------- 走勢圖（可觸控查價） ----------
+function chartHTML(h) {
+  if (!h || h.length < 2) return '<div class="empty">尚無歷史資料</div>';
+  const W = 360, H = 200, L = 34, R = 10, T = 26, B = 22;
+  const v = h.map(p => p[1]), lo = Math.min(...v), hi = Math.max(...v);
+  const st = (hi - lo) > 40 ? 10 : (hi - lo) > 15 ? 5 : 2;
+  const min = Math.floor(lo / st) * st, max = Math.ceil(hi / st) * st;
+  const x = i => L + i * (W - L - R) / (h.length - 1), y = n => T + (max - n) * (H - T - B) / (max - min || 1);
+  let s = "";
+  for (let g = min; g <= max; g += st) s += `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}" stroke="#2a3443"/><text x="${L - 5}" y="${y(g) + 4}" fill="#93a1b3" font-size="10" text-anchor="end">${g}</text>`;
+  const pts = h.map((p, i) => x(i) + "," + y(p[1])).join(" ");
+  const up = v[v.length - 1] >= v[0], col = up ? "#ff5a5f" : "#2ecc8f";
+  s += `<polygon points="${L},${H - B} ${pts} ${W - R},${H - B}" fill="${col}" opacity=".1"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
+  [0, Math.floor((h.length - 1) / 2), h.length - 1].forEach((i, k) => s += `<text x="${x(i)}" y="${H - 6}" fill="#93a1b3" font-size="10" text-anchor="${["start", "middle", "end"][k]}">${md(h[i][0])}</text>`);
+  s += `<line id="cx" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="#93a1b3" stroke-dasharray="3 3" opacity="0"/><circle id="cd" r="4" fill="${col}" opacity="0"/>`;
+  return `<div class="chart" id="chart" data-w="${W}" data-l="${L}" data-r="${R}"><div class="tip" id="tip"></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="ORCL 收盤價走勢">${s}</svg></div>`;
+}
+function bindChart(h) {
+  const el = $("#chart"); if (!el) return;
+  const W = +el.dataset.w, L = +el.dataset.l, R = +el.dataset.r, svg = el.querySelector("svg");
+  const v = h.map(p => p[1]), lo = Math.min(...v), hi = Math.max(...v);
+  const st = (hi - lo) > 40 ? 10 : (hi - lo) > 15 ? 5 : 2, min = Math.floor(lo / st) * st, max = Math.ceil(hi / st) * st;
+  const yy = n => 26 + (max - n) * (200 - 26 - 22) / (max - min || 1);
+  const show = e => {
+    const r = svg.getBoundingClientRect(), px = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+    const vx = px / r.width * W, i = Math.max(0, Math.min(h.length - 1, Math.round((vx - L) / (W - L - R) * (h.length - 1))));
+    const xx = L + i * (W - L - R) / (h.length - 1), chg = i ? (h[i][1] / h[i - 1][1] - 1) * 100 : null;
+    $("#cx").setAttribute("x1", xx); $("#cx").setAttribute("x2", xx); $("#cx").setAttribute("opacity", 1);
+    $("#cd").setAttribute("cx", xx); $("#cd").setAttribute("cy", yy(h[i][1])); $("#cd").setAttribute("opacity", 1);
+    const tip = $("#tip"); tip.style.display = "block";
+    tip.innerHTML = `${md(h[i][0])}　<b>${usd(h[i][1])}</b> <span class="${cls(chg)}">${pct(chg)}</span>`;
+    const left = xx / W * r.width, half = tip.offsetWidth / 2;
+    tip.style.left = Math.max(half, Math.min(r.width - half, left)) + "px";
+  };
+  const hide = () => { $("#tip").style.display = "none"; $("#cx").setAttribute("opacity", 0); $("#cd").setAttribute("opacity", 0); };
+  let tm; const later = () => { clearTimeout(tm); tm = setTimeout(hide, 2500); };
+  el.addEventListener("pointerdown", e => { clearTimeout(tm); show(e); }); el.addEventListener("pointermove", e => { if (e.pointerType !== "touch" || e.buttons) show(e); });
+  el.addEventListener("touchmove", show, {passive: true});
+  el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hide(); });
+  el.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") later(); });
+}
+
+// ---------- 分頁：總覽 ----------
+function pageOverview(d) {
+  const q = d.quote || {}, a = d.analyst || {}, sh = d.short || {}, op = d.options || {}, m = d.manual || {}, cr = m.credit || {};
+  const ne = m.next_event, days = ne ? Math.ceil((new Date(ne.date + "T21:00:00Z") - Date.now()) / 864e5) : null;
+  const fromLo = has(q.low52) && has(q.price) ? (q.price / q.low52 - 1) * 100 : null;
+  const fromHi = has(q.high52) && has(q.price) ? (q.price / q.high52 - 1) * 100 : null;
+  const upside = has(a.target_mean) && has(q.price) ? (a.target_mean / q.price - 1) * 100 : null;
+  const volx = has(q.volume) && q.avg_volume ? q.volume / q.avg_volume : null;
+  const tagc = t => t === "利多" ? "l" : t === "利空" ? "s" : "n";
+  const chip = (lab, val, sub, c) => `<div class="chip" style="--c:${c}"><div class="lab">${lab}</div><div class="val num">${val}</div><div class="sub">${sub}</div></div>`;
+  const hist = d.history || [], rng = [hist.length, 10, 5][UI.range] || hist.length, hs = hist.slice(-rng);
+  const th = m.thesis || {};
+  let h = "";
+  if (d.errors && d.errors.length) h += `<div class="err">⚠ 本次更新有 ${d.errors.length} 項抓取失敗，已沿用舊值</div>`;
+  if (ne && days >= 0) h += `<div class="next"><div class="dd num">${days}<small>天</small></div><div class="tx"><b>下一個催化劑｜${esc(md(ne.date))}</b>${esc(ne.text)}</div></div>`;
+  h += `<h2>結論 <span class="tag g">人工 ${esc(md(m.asof))}</span></h2><div class="card"><ol class="concl">${(m.conclusion || []).map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>
+  <h2>關鍵訊號</h2><div class="chips">
+    ${chip("價格位置", `距低點 ${pct(fromLo, 1)}`, `52 週 ${fx(q.low52)}–${fx(q.high52)}｜距高點 ${pct(fromHi, 1)}`, "var(--short)")}
+    ${chip("分析師目標", `隱含 ${pct(upside, 0)}`, `均價 ${usd(a.target_mean)}｜${has(a.count) ? fx(a.count, 0) + " 家" : ""}`, "var(--long)")}
+    ${chip("信用市場", has(cr.cds_5y_bp) ? `CDS ${fx(cr.cds_5y_bp, 0)} bp` : "—", esc([cr.cds_note, cr.rating && "信評 " + cr.rating].filter(Boolean).join("｜")), "var(--neu)")}
+    ${chip("空單", has(sh.pct_float) ? `佔流通 ${fx(sh.pct_float)}%` : "—", `回補 ${fx(sh.days_to_cover)} 天｜${esc(md(sh.asof))}`, "var(--accent)")}
+    ${chip("選擇權", has(op.pc_oi) ? `P/C ${fx(op.pc_oi)}` : "—", `未平倉 ${has(op.total_oi) ? wan(op.total_oi) + "口" : "—"}｜${esc(md(op.asof))}`, "var(--accent)")}
+    ${chip("成交量", has(q.volume) ? fx(q.volume / 1e6, 1) + "M" : "—", has(volx) ? `均量 ${fx(volx, 1)} 倍` : "", "#5b6677")}
+  </div>
+  <h2>近期焦點</h2><div class="card"><ul class="tl">${(m.focus || []).map(f => `<li><span class="d">${esc(f.date)}</span><span class="tag ${tagc(f.tag)}">${esc(f.tag)}</span><div>${esc(f.text)}</div></li>`).join("")}</ul></div>
+  <h2>收盤走勢</h2><div class="card">
+    <div class="seg" id="rg">${["全部", "10 日", "5 日"].map((t, i) => `<button data-r="${i}" class="${UI.range === i ? "on" : ""}">${t}</button>`).join("")}</div>
+    ${chartHTML(hs)}<div class="mute" style="font-size:12px;margin-top:6px">在圖上按住滑動可查看每日收盤</div></div>
+  <h2>估值</h2><div class="card">${kv([
+    ["市值", big(q.market_cap)], ["本益比（TTM）", has(q.pe) ? fx(q.pe, 1) + "x" : "—"], ["EPS（TTM）", fx(q.eps)],
+    ["股價營收比", fx(q.ps)], ["殖利率", has(q.div_yield) ? fx(q.div_yield) + "%" : "—"],
+    ["年初至今", `<span class="${cls(q.ytd_pct)}">${pct(q.ytd_pct)}</span>`, 1]])}</div>
+  <h2>多空論點</h2>
+  <div class="side l"><h3>▲ 多方</h3>${ul(th.long)}</div>
+  <div class="side s"><h3>▼ 空方</h3>${ul(th.short)}</div>
+  ${foot(d)}`;
+  $("#p-ov").innerHTML = h;
+  bindChart(hs);
+  $("#rg").onclick = e => { const b = e.target.closest("button"); if (!b) return; UI.range = +b.dataset.r; pageOverview(D); };
+}
+
+// ---------- 分頁：做多／做空 ----------
+const isDirect = i => !/間接/.test(i.type);
+function pageSide(d, side) {
+  const st = UI[side], color = side === "long" ? "var(--long)" : "var(--short)", t = side === "long" ? "l" : "s";
+  const m = d.manual || {}, ne = (m.non_etf || {})[side] || [];
+  let list = d.instruments.filter(i => i.side === side);
+  if (st.f === "direct") list = list.filter(isDirect);
+  if (st.f === "indirect") list = list.filter(i => !isDirect(i));
+  const key = {vol: i => i.volume ?? -1, aum: i => i.aum ?? -1, chg: i => Math.abs(i.change_pct ?? 0)}[st.s];
+  list = list.slice().sort((a, b) => (b.ticker === "ORCL") - (a.ticker === "ORCL") || key(b) - key(a));
+  const card = (i, mk) => `<div class="ic" style="--c:${/間接/.test(i.type) ? "#5b6677" : color}">
+    <button class="h" aria-expanded="false">
+      <div class="il"><div class="t">${esc(i.ticker)}</div><div class="nm">${esc(i.name)}</div>
+        <div class="sub3"><span class="tag ${/間接/.test(i.type) ? "g" : t}">${esc(i.type)}</span><span class="tag g">${esc(i.exposure)}</span></div></div>
+      <div class="ir">${mk ? `<div class="p num">${usd(i.price)}</div><div class="c num ${cls(i.change_pct)}">${pct(i.change_pct)}</div>` : '<div class="mute" style="font-size:13px">非 ETF</div>'}</div>
+      <span class="ar">▾</span></button>
+    <div class="b">${mk ? kv([["成交量", has(i.volume) ? wan(i.volume) + "股" : "—"], ["規模 AUM", i.ticker === "ORCL" ? "—" : big(i.aum)], ["費用率", has(i.expense) ? fx(i.expense, 2) + "%" : "—"], ["資料日", md(i.asof)]]) : ""}
+      <div class="note">${esc(i.note)}</div>
+      ${mk ? `<a class="lk" href="https://finance.yahoo.com/quote/${encodeURIComponent(i.ticker)}/" target="_blank" rel="noopener">Yahoo Finance 報價 ↗</a>` : ""}</div></div>`;
+  const seg = (name, opts, cur) => `<div class="seg" data-k="${name}">${opts.map(([v, l]) => `<button data-v="${v}" class="${cur === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  let h = `<div class="tools">${seg("f", [["all", "全部"], ["direct", "直接曝險"], ["indirect", "間接 ETF"]], st.f)}${seg("s", [["vol", "依成交量"], ["aum", "依規模"], ["chg", "依漲跌幅"]], st.s)}</div>`;
+  h += `<div class="mute" style="font-size:12.5px;margin:0 2px 8px">${list.length} 檔 ETF／現股，點卡片看規模、費用率與風險</div>`;
+  h += list.map(i => card(i, true)).join("") || '<div class="empty">此篩選下沒有標的</div>';
+  if (st.f !== "indirect" && ne.length) h += `<h2>其他工具（非 ETF）</h2>` + ne.map(i => card(i, false)).join("");
+  if (side === "long" && (m.unconfirmed || []).length) h += `<h2>尚未確認上市 <span class="tag n">未確認</span></h2>` + m.unconfirmed.map(u => `<div class="card"><b>${esc(u.ticker)}</b>　<span class="mute">${esc(u.name)}</span><div style="margin-top:6px;font-size:13.5px">${esc(u.note)}</div></div>`).join("");
+  h += `<div class="foot">槓桿／反向單一個股 ETF 以「單日」報酬為目標，持有超過一天會因複利偏離倍數。</div>`;
+  const el = $("#p-" + side); el.innerHTML = h;
+  el.querySelectorAll(".seg").forEach(s => s.onclick = e => { const b = e.target.closest("button"); if (!b) return; st[s.dataset.k] = b.dataset.v; pageSide(D, side); });
+  el.querySelectorAll(".ic .h").forEach(b => b.onclick = () => { const c = b.parentElement; c.classList.toggle("open"); b.setAttribute("aria-expanded", c.classList.contains("open")); });
+}
+
+// ---------- 分頁：基本面 ----------
+function pageFund(d) {
+  const m = d.manual || {}, cards = (m.cards || []).filter(c => !/13F/.test(c.title));
+  let h = `<h2 style="margin-top:4px">基本面 <span class="tag g">人工 ${esc(md(m.asof))}</span></h2>`;
+  h += cards.map((c, i) => `<details class="card"${i < 2 ? " open" : ""}><summary>${esc(c.title)}</summary><div>${c.rows ? kv(c.rows, "stk") : ul(c.list)}</div></details>`).join("");
+  const cr = m.credit || {};
+  h += `<details class="card" open><summary>信用市場</summary><div>${kv([["5 年期 CDS", has(cr.cds_5y_bp) ? fx(cr.cds_5y_bp) + " bp" : "—"], ["備註", cr.cds_note || "—"], ["信評", cr.rating || "—"], ["債券", cr.bond_note || "—"]])}</div></details>`;
+  $("#p-fu").innerHTML = h + foot(d);
+}
+
+// ---------- 分頁：籌碼 ----------
+function pageChips(d) {
+  const o = d.ownership || {}, sh = d.short || {}, op = d.options || {}, m = d.manual || {};
+  const other = has(o.inst_pct) && has(o.insider_pct) ? Math.max(0, 100 - o.inst_pct - o.insider_pct) : null;
+  const siChg = has(sh.shares) && sh.prior_shares ? (sh.shares / sh.prior_shares - 1) * 100 : null;
+  const cp = has(op.call_oi) && has(op.put_oi) && (op.call_oi + op.put_oi) ? op.call_oi / (op.call_oi + op.put_oi) * 100 : null;
+  const f13 = (m.cards || []).find(c => /13F/.test(c.title));
+  let h = `<h2 style="margin-top:4px">空單 <span class="tag g">${esc(md(sh.asof))} 結算</span></h2><div class="card">${kv([
+    ["空單餘額", `${wan(sh.shares)}股`], ["較前期", `<span class="${cls(siChg)}">${pct(siChg, 1)}</span>`, 1],
+    ["佔自由流通", has(sh.pct_float) ? fx(sh.pct_float) + "%" : "—"], ["佔流通在外", has(sh.pct_out) ? fx(sh.pct_out) + "%" : "—"],
+    ["回補天數", has(sh.days_to_cover) ? fx(sh.days_to_cover) + " 天" : "—"]])}
+    <div class="note" style="margin-top:12px;font-size:13.5px;background:var(--panel2);border-radius:10px;padding:9px 11px">${has(sh.days_to_cover) && sh.days_to_cover < 3 ? "回補天數低，軋空條件不足" : "回補天數偏高，留意軋空風險"}</div></div>`;
+  h += `<h2>選擇權 <span class="tag g">${esc(md(op.asof))}</span></h2><div class="card">
+    ${has(cp) ? `<div class="bar"><i style="width:${cp}%;background:var(--long)"></i><i style="width:${100 - cp}%;background:var(--short)"></i></div><div class="legend"><span style="--c:var(--long)">Call ${fx(cp, 0)}%</span><span style="--c:var(--short)">Put ${fx(100 - cp, 0)}%</span></div>` : ""}
+    ${kv([["總未平倉", has(op.total_oi) ? wan(op.total_oi) + "口" : "—"], ["Put/Call（未平倉）", fx(op.pc_oi)], ["Put/Call（成交量）", fx(op.pc_vol)], ["價平 IV", has(op.atm_iv) ? fx(op.atm_iv, 1) + "%" : "—"]])}</div>`;
+  if ((op.top || []).length) h += `<h2>最大未平倉合約 <span class="tag g">到期 ${esc(md(op.top_expiry))}</span></h2><div class="card">${kv(op.top.map(t => [`$${fx(t.strike, 0)} ${t.type}`, `<span class="${t.type === "Call" ? "up" : "dn"}">${fx(t.oi / 1e4, 2)} 萬口</span>　收 ${usd(t.last)}`, 1]))}</div>`;
+  h += `<h2>股權結構</h2><div class="card">${has(other) ? `<div class="bar"><i style="width:${o.inst_pct}%;background:var(--accent)"></i><i style="width:${o.insider_pct}%;background:var(--neu)"></i><i style="width:${other}%;background:#5b6677"></i></div>
+    <div class="legend"><span style="--c:var(--accent)">機構 ${fx(o.inst_pct, 1)}%</span><span style="--c:var(--neu)">內部人 ${fx(o.insider_pct, 1)}%</span><span style="--c:#5b6677">其他 ${fx(other, 1)}%</span></div>` : ""}
+    ${(o.top_holders || []).length ? `<h3 style="margin-top:6px">前大機構股東</h3>` + kv(o.top_holders.map(t => [t.name, fx(t.pct, 2) + "%"])) : ""}</div>`;
+  if (f13) h += `<h2>${esc(f13.title)} <span class="tag g">人工</span></h2><div class="card">${ul(f13.list)}</div>`;
+  $("#p-ch").innerHTML = h + foot(d);
+}
+
+function foot(d) {
+  return `<div class="foot"><ul>
+    <li>行情、估值、空單、股權、選擇權每個美股交易日收盤後自動更新（yfinance）；標「人工」者需手動維護。</li>
+    <li>本頁為資訊整理，不構成投資建議；下單前請以券商即時報價為準。</li></ul></div>`;
+}
+
+// ---------- 頁首 ----------
+function header(d) {
+  const q = d.quote || {};
+  $("#hPx").textContent = usd(q.price);
+  const c = $("#hChg"); c.className = "chg num " + cls(q.change);
+  c.textContent = has(q.change_pct) ? `${q.change >= 0 ? "▲" : "▼"} ${pct(q.change_pct)}` : "";
+  c.title = has(q.change) ? fx(q.change) : "";
+  const u = new Date(d.updated_at);
+  $("#hMeta").textContent = `收盤 ${q.asof || "—"}｜更新 ${isNaN(u) ? "—" : u.toLocaleString("zh-TW", {timeZone: "Asia/Taipei", hour12: false, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"})}（台北）`;
+  document.documentElement.style.setProperty("--hd", $("#hd").offsetHeight + "px");
+}
+
+// ---------- 路由、分頁切換、滑動 ----------
+const PAGES = ["ov", "long", "short", "fu", "ch"];
+const RENDER = {ov: pageOverview, long: d => pageSide(d, "long"), short: d => pageSide(d, "short"), fu: pageFund, ch: pageChips};
+const done = {};
+function go(p, push = true) {
+  if (!PAGES.includes(p)) p = "ov";
+  if (D && !done[p]) { RENDER[p](D); done[p] = 1; }
+  document.querySelectorAll(".page").forEach(e => e.classList.toggle("on", e.id === "p-" + p));
+  document.querySelectorAll("#tb button").forEach(b => { b.classList.toggle("on", b.dataset.p === p); b.setAttribute("aria-current", b.dataset.p === p ? "page" : "false"); });
+  if (push && location.hash !== "#" + p) history.pushState(null, "", "#" + p);
+  window.scrollTo(0, 0);
+}
+$("#tb").onclick = e => { const b = e.target.closest("button"); if (b) go(b.dataset.p); };
+addEventListener("popstate", () => go(location.hash.slice(1), false));
+
+let sx = 0, sy = 0, st0 = 0;
+document.querySelector("main").addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st0 = Date.now(); }, {passive: true});
+document.querySelector("main").addEventListener("touchend", e => {
+  if (e.target.closest(".chart,.seg")) return;
+  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2 && Date.now() - st0 < 600) {
+    const i = PAGES.indexOf(location.hash.slice(1) || "ov"), n = i + (dx < 0 ? 1 : -1);
+    if (n >= 0 && n < PAGES.length) go(PAGES[n]);
+  }
+}, {passive: true});
+
+// ---------- 載入 ----------
+async function load(manual) {
+  const btn = $("#rf"); btn.classList.add("spin");
+  try {
+    const r = await fetch("../data/data.json?t=" + Date.now(), {cache: "no-store"});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const old = D && D.updated_at; D = await r.json();
+    for (const k in done) delete done[k];
+    header(D); $("#loading").hidden = true;
+    go(location.hash.slice(1) || "ov", false);
+    if (manual) toast(old === D.updated_at ? "已是最新資料" : "資料已更新");
+  } catch (e) {
+    if (D) toast("更新失敗：" + e.message);
+    else $("#loading").textContent = "資料載入失敗：" + e.message;
+  } finally { btn.classList.remove("spin"); }
+}
+$("#rf").onclick = () => load(true);
+addEventListener("resize", () => document.documentElement.style.setProperty("--hd", $("#hd").offsetHeight + "px"));
+document.addEventListener("visibilitychange", () => { if (!document.hidden && D && Date.now() - (load._t || 0) > 600000) { load._t = Date.now(); load(false); } });
+load._t = Date.now(); load(false);
+</script>
+</body>
+</html>

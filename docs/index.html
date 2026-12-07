@@ -172,6 +172,7 @@ function render(d) {
   <div class="px">
     <div class="big">${usd(q.price)}</div>
     <div class="chg ${cls(q.change)}">${has(q.change) ? (q.change >= 0 ? "▲ " : "▼ ") + fx(Math.abs(q.change)) : "—"}（${pct(q.change_pct)}）</div>
+    <a href="m/" style="display:inline-block;margin:4px 0 2px;font-size:12px;padding:3px 10px;border:1px solid var(--line);border-radius:99px;color:var(--accent)">📱 手機版</a>
     <div class="ts">行情日 ${esc(q.asof || "—")}（美股收盤）｜資料更新 ${esc(updTxt)}${d.source === "seed" ? "｜種子資料" : ""}</div>
   </div>
 </header>`;
