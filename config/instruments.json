@@ -1,0 +1,15 @@
+[
+  {"ticker":"ORCL","side":"long","name":"Oracle 普通股","type":"現股","exposure":"+1x","note":"流動性最佳；無槓桿耗損"},
+  {"ticker":"ORCU","side":"long","name":"Direxion Daily ORCL Bull 2X","type":"2 倍做多","exposure":"+2x 日報酬","note":"長抱有複利耗損；股價過低時留意反向分割"},
+  {"ticker":"ORCX","side":"long","name":"Defiance Daily Target 2X Long ORCL","type":"2 倍做多","exposure":"+2x 日報酬","note":"規模最大的 ORCL 槓桿 ETF；費用高於 ORCU"},
+  {"ticker":"ORAC","side":"long","name":"Corgi ORCL 2x Daily ETF","type":"2 倍做多","exposure":"+2x 日報酬","note":"規模極小、流動性差，買賣價差風險高"},
+  {"ticker":"IGV","side":"long","name":"iShares Expanded Tech-Software","type":"間接","exposure":"ORCL 6.51%","note":"軟體類股籃子，ORCL 影響被稀釋"},
+  {"ticker":"TDIV","side":"long","name":"First Trust NASDAQ Tech Dividend","type":"間接","exposure":"ORCL 6.41%","note":"科技股利型"},
+  {"ticker":"FEPI","side":"long","name":"REX FANG Covered Call","type":"間接／收益","exposure":"ORCL 6.62%","note":"賣 Call 收權利金，上檔受限"},
+  {"ticker":"FDN","side":"long","name":"First Trust DJ Internet Index","type":"間接","exposure":"ORCL 4.09%","note":"網路類股籃子"},
+  {"ticker":"TRFK","side":"long","name":"Pacer Data & Digital Revolution","type":"間接","exposure":"ORCL 4.03%","note":"資料中心／數位主題"},
+  {"ticker":"OAIW","side":"long","name":"OpenAI Lab Ecosystem ETF","type":"間接","exposure":"ORCL 7.32%","note":"規模很小；與 OpenAI 風險高度同向"},
+  {"ticker":"ORCS","side":"short","name":"Direxion Daily ORCL Bear 1X","type":"反向 1 倍","exposure":"−1x 日報酬","note":"不需融券帳戶即可放空；規模小、量少"},
+  {"ticker":"ORCZ","side":"short","name":"Tradr 2X Short ORCL Daily","type":"反向 2 倍","exposure":"−2x 日報酬","note":"規模極小、費用最高；複利耗損顯著，僅適合極短線"},
+  {"ticker":"BERZ","side":"short","name":"MicroSectors FANG & Innovation −3X ETN","type":"反向 3 倍／間接","exposure":"ORCL 6.45%","note":"放空整籃大型科技股，非純 ORCL；ETN 有發行人信用風險"}
+]

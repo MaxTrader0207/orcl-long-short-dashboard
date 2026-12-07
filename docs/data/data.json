@@ -1,0 +1,563 @@
+{
+ "updated_at": "2026-12-07T07:00:00Z",
+ "source": "seed",
+ "errors": [],
+ "instruments": [
+  {
+   "ticker": "ORCL",
+   "side": "long",
+   "name": "Oracle 普通股",
+   "type": "現股",
+   "exposure": "+1x",
+   "note": "流動性最佳；無槓桿耗損",
+   "price": 97.52,
+   "change": null,
+   "change_pct": -9.44,
+   "volume": 56511500,
+   "aum": null,
+   "expense": null,
+   "asof": "2026-12-04",
+   "price_note": null
+  },
+  {
+   "ticker": "ORCU",
+   "side": "long",
+   "name": "Direxion Daily ORCL Bull 2X",
+   "type": "2 倍做多",
+   "exposure": "+2x 日報酬",
+   "note": "長抱有複利耗損；股價過低時留意反向分割",
+   "price": 2.92,
+   "change": null,
+   "change_pct": -19.11,
+   "volume": 10194676,
+   "aum": 74760000.0,
+   "expense": 0.97,
+   "asof": "2026-12-04",
+   "price_note": null
+  },
+  {
+   "ticker": "ORCX",
+   "side": "long",
+   "name": "Defiance Daily Target 2X Long ORCL",
+   "type": "2 倍做多",
+   "exposure": "+2x 日報酬",
+   "note": "規模最大的 ORCL 槓桿 ETF；費用高於 ORCU",
+   "price": 8.4,
+   "change": null,
+   "change_pct": null,
+   "volume": null,
+   "aum": 118900000.0,
+   "expense": 1.31,
+   "asof": "2026-12-04",
+   "price_note": "12/4 盤中價"
+  },
+  {
+   "ticker": "ORAC",
+   "side": "long",
+   "name": "Corgi ORCL 2x Daily ETF",
+   "type": "2 倍做多",
+   "exposure": "+2x 日報酬",
+   "note": "規模極小、流動性差，買賣價差風險高",
+   "price": null,
+   "change": null,
+   "change_pct": null,
+   "volume": null,
+   "aum": 591000.0,
+   "expense": null,
+   "asof": "2026-12-04",
+   "price_note": null
+  },
+  {
+   "ticker": "IGV",
+   "side": "long",
+   "name": "iShares Expanded Tech-Software",
+   "type": "間接",
+   "exposure": "ORCL 6.51%",
+   "note": "軟體類股籃子，ORCL 影響被稀釋",
+   "price": null,
+   "change": null,
+   "change_pct": null,
+   "volume": null,
+   "aum": 11950000000.0,
+   "expense": 0.38,
+   "asof": "2026-12-04",
+   "price_note": null
+  },
+  {
+   "ticker": "TDIV",
+   "side": "long",
+   "name": "First Trust NASDAQ Tech Dividend",
+   "type": "間接",
+   "exposure": "ORCL 6.41%",
+   "note": "科技股利型",
+   "price": null,
+   "change": null,
+   "change_pct": null,
+   "volume": null,
+   "aum": 4180000000.0,
+   "expense": 0.5,
+   "asof": "2026-12-04",
+   "price_note": null
+  },
+  {
+   "ticker": "FEPI",
+   "side": "long",
+   "name": "REX FANG Covered Call",
+   "type": "間接／收益",
+   "exposure": "ORCL 6.62%",
+   "note": "賣 Call 收權利金，上檔受限",
+   "price": null,
+   "change": null,
+   "change_pct": null,
+   "volume": null,
+   "aum": 585900000.0,
+   "expense": 0.65,
+   "asof": "2026-12-04",
+   "price_note": null
+  },
+  {
+   "ticker": "FDN",
+   "side": "long",
+   "name": "First Trust DJ Internet Index",
+   "type": "間接",
+   "exposure": "ORCL 4.09%",
+   "note": "網路類股籃子",
+   "price": null,
+   "change": null,
+   "change_pct": null,
+   "volume": null,
+   "aum": 5000000000.0,
+   "expense": 0.49,
+   "asof": "2026-12-04",
+   "price_note": null
+  },
+  {
+   "ticker": "TRFK",
+   "side": "long",
+   "name": "Pacer Data & Digital Revolution",
+   "type": "間接",
+   "exposure": "ORCL 4.03%",
+   "note": "資料中心／數位主題",
+   "price": null,
+   "change": null,
+   "change_pct": null,
+   "volume": null,
+   "aum": 914400000.0,
+   "expense": 0.49,
+   "asof": "2026-12-04",
+   "price_note": null
+  },
+  {
+   "ticker": "OAIW",
+   "side": "long",
+   "name": "OpenAI Lab Ecosystem ETF",
+   "type": "間接",
+   "exposure": "ORCL 7.32%",
+   "note": "規模很小；與 OpenAI 風險高度同向",
+   "price": null,
+   "change": null,
+   "change_pct": null,
+   "volume": null,
+   "aum": 5200000.0,
+   "expense": 0.59,
+   "asof": "2026-12-04",
+   "price_note": null
+  },
+  {
+   "ticker": "ORCS",
+   "side": "short",
+   "name": "Direxion Daily ORCL Bear 1X",
+   "type": "反向 1 倍",
+   "exposure": "−1x 日報酬",
+   "note": "不需融券帳戶即可放空；規模小、量少",
+   "price": 35.64,
+   "change": null,
+   "change_pct": -0.45,
+   "volume": null,
+   "aum": 7200000.0,
+   "expense": 0.97,
+   "asof": "2026-12-03",
+   "price_note": "12/3 NAV"
+  },
+  {
+   "ticker": "ORCZ",
+   "side": "short",
+   "name": "Tradr 2X Short ORCL Daily",
+   "type": "反向 2 倍",
+   "exposure": "−2x 日報酬",
+   "note": "規模極小、費用最高；複利耗損顯著，僅適合極短線",
+   "price": 21.79,
+   "change": null,
+   "change_pct": 3.66,
+   "volume": 43920,
+   "aum": 3200000.0,
+   "expense": 1.49,
+   "asof": "2026-12-02",
+   "price_note": "12/2 收盤"
+  },
+  {
+   "ticker": "BERZ",
+   "side": "short",
+   "name": "MicroSectors FANG & Innovation −3X ETN",
+   "type": "反向 3 倍／間接",
+   "exposure": "ORCL 6.45%",
+   "note": "放空整籃大型科技股，非純 ORCL；ETN 有發行人信用風險",
+   "price": null,
+   "change": null,
+   "change_pct": null,
+   "volume": null,
+   "aum": 12000000.0,
+   "expense": 0.95,
+   "asof": "2026-12-04",
+   "price_note": null
+  }
+ ],
+ "manual": {
+  "_說明": "此檔為無法自動抓取、需人工維護的內容（財報數字、信用市場、論點）。修改後 push 即會觸發後端重新產生 data.json。",
+  "asof": "2026-12-07",
+  "weights_asof": "2026-12-04",
+  "alert": "12/4 因媒體報導 OpenAI 營收未達內部目標，ORCL 單日重挫 9.44%、創 52 週新低 $96.66，同日 5 年期 CDS 擴大至歷史新高 384.87 bp。下一個催化劑：12/14（一）盤後公布 FY27 Q2 財報。",
+  "credit": {
+   "cds_5y_bp": 384.87,
+   "cds_note": "歷史新高（12/4）",
+   "rating": "BBB−",
+   "bond_note": "2031 年券殖利率 8.47%"
+  },
+  "non_etf": {
+   "long": [
+    {
+     "ticker": "Call／賣 Put",
+     "name": "ORCL 選擇權",
+     "type": "選擇權",
+     "exposure": "自訂",
+     "note": "IV 偏高時買方成本貴，可考慮價差組合"
+    },
+    {
+     "ticker": "公司債",
+     "name": "ORCL 公司債",
+     "type": "信用做多",
+     "exposure": "信用利差",
+     "note": "2031 年券殖利率約 8.47%（12/4）"
+    },
+    {
+     "ticker": "歐洲 ETP",
+     "name": "Leverage Shares 2x／3x Long Oracle",
+     "type": "槓桿 ETP",
+     "exposure": "+2x／+3x",
+     "note": "限專業投資人；未逐一查證報價"
+    }
+   ],
+   "short": [
+    {
+     "ticker": "ORCL 融券",
+     "name": "直接放空現股",
+     "type": "現股放空",
+     "exposure": "−1x",
+     "note": "需負擔借券費與股利；空單水位低、軋空壓力小"
+    },
+    {
+     "ticker": "Put／賣 Call",
+     "name": "ORCL 選擇權",
+     "type": "選擇權",
+     "exposure": "自訂",
+     "note": "財報前 IV 高，買 Put 成本貴"
+    },
+    {
+     "ticker": "CDS",
+     "name": "ORCL 5 年期信用違約交換",
+     "type": "信用放空",
+     "exposure": "信用利差",
+     "note": "僅機構可交易；債市情緒領先指標"
+    }
+   ]
+  },
+  "unconfirmed": [
+   {
+    "ticker": "ORCY",
+    "name": "YieldMax ORCL Option Income Strategy ETF",
+    "note": "公開說明書已申報，但文件載明尚未開始運作；下單前請以券商報價為準"
+   },
+   {
+    "ticker": "ORY",
+    "name": "GraniteShares YieldBOOST ORCL ETF",
+    "note": "SEC 已有申報文件（總費用率 1.07%）；是否已掛牌交易未能查證"
+   }
+  ],
+  "cards": [
+   {
+    "title": "FY27 Q1 財報（截至 2026/8/31，9/10 公布）",
+    "rows": [
+     [
+      "營收",
+      "$19.35B（年增 +30%，優於預期 $19.13B）"
+     ],
+     [
+      "Non-GAAP EPS",
+      "$1.92（年增 +30%，預期 $1.74）"
+     ],
+     [
+      "GAAP EPS",
+      "$1.56（年增 +55%）"
+     ],
+     [
+      "雲端總營收",
+      "$11.6B（+62%）"
+     ],
+     [
+      "雲端基礎設施 OCI",
+      "$7.4B（+121%）"
+     ],
+     [
+      "雲端應用 SaaS",
+      "$4.2B（+10%）"
+     ],
+     [
+      "RPO 剩餘履約義務",
+      "$664B（季增 $26B、年增 $209B）"
+     ]
+    ]
+   },
+   {
+    "title": "現金流與負債（空方核心論點）",
+    "rows": [
+     [
+      "營業現金流",
+      "$23.1B（含客戶預付款 $11.4B）"
+     ],
+     [
+      "資本支出",
+      "$28.5B（單季）"
+     ],
+     [
+      "自由現金流",
+      "−$5.4B"
+     ],
+     [
+      "總負債",
+      "$169.1B（8 月底）"
+     ],
+     [
+      "現金",
+      "$36.4B"
+     ],
+     [
+      "FY27 資本支出指引",
+      "$90–95B（淨現金支出不超過 $70B）"
+     ],
+     [
+      "籌資",
+      "$20B（股權 $10B + 債 $10B；增資價 $116）"
+     ]
+    ]
+   },
+   {
+    "title": "指引與長期目標",
+    "list": [
+     "FY27 全年營收：至少 $90B（年增約 34%）",
+     "FY27 Non-GAAP EPS：約 $8.10",
+     "FY27 Q2 指引：營收年增 30%–34%、Non-GAAP EPS $1.85–$1.93",
+     "FY30 目標：營收 $225B 以上、Non-GAAP EPS 超過 $21",
+     "自由現金流預計 FY28 下半年轉正；FY29 起成長自籌"
+    ]
+   },
+   {
+    "title": "下次財報觀察重點（FY27 Q2，12/14 盤後）",
+    "list": [
+     "市場共識：EPS 約 $1.89–$1.93、營收約 $21.75B",
+     "RPO 是否持續成長、客戶集中度（OpenAI）揭露",
+     "資本支出與自由現金流缺口是否擴大",
+     "融資計畫、債券持有人訴訟的說明"
+    ]
+   },
+   {
+    "title": "13F 機構動向（2026 Q3）",
+    "list": [
+     "買進：Marshall Wace $412M、Susquehanna $382M、Man Group $54M",
+     "新建倉：PointState $98M、Light Street $19M",
+     "賣出：Tudor $164M",
+     "近 90 日內部人：33 筆買進、46 筆賣出（賣出約 $45.9M）"
+    ]
+   }
+  ],
+  "thesis": {
+   "long": [
+    "RPO $664B，OCI 年增 121%，營收能見度高",
+    "本益比處於近年低檔",
+    "股價距 52 週高點已大幅回檔",
+    "公司稱 OpenAI 合約資金已到位（11/23 聲明）",
+    "賣方共識仍為買進"
+   ],
+   "short": [
+    "自由現金流為負，至 FY28 下半年才轉正",
+    "總負債 $169B，信評距垃圾級僅一階",
+    "OpenAI 營收不如預期，客戶集中風險升高",
+    "CDS、債券殖利率創高，再融資成本上升",
+    "已增資 $10B，仍有股權稀釋疑慮；另有債券持有人訴訟"
+   ]
+  }
+ },
+ "quote": {
+  "price": 97.52,
+  "change": -10.17,
+  "change_pct": -9.44,
+  "prev_close": 107.69,
+  "asof": "2026-12-04",
+  "volume": 56511500,
+  "avg_volume": 36000000.0,
+  "market_cap": 304040000000.0,
+  "shares_out": 3120000000.0,
+  "high52": 250.25,
+  "low52": 96.66,
+  "pe": 15.07,
+  "ps": 3.99,
+  "eps": 6.47,
+  "div_rate": 2.0,
+  "div_yield": 2.05,
+  "ytd_pct": -49.97
+ },
+ "analyst": {
+  "target_mean": 236.18,
+  "target_low": 110,
+  "target_high": 400,
+  "count": 43,
+  "rating": "buy"
+ },
+ "ownership": {
+  "inst_pct": 43.5,
+  "insider_pct": 38.3
+ },
+ "short": {
+  "shares": 52367533,
+  "prior_shares": 46405138,
+  "pct_float": 2.81,
+  "pct_out": 1.68,
+  "days_to_cover": 1.06,
+  "asof": "2026-11-13"
+ },
+ "options": {
+  "total_oi": 3817466,
+  "call_oi": 2023257,
+  "put_oi": 1756034,
+  "pc_oi": 0.87,
+  "top_expiry": "2026-12-18",
+  "atm_iv": null,
+  "top": [
+   {
+    "type": "Call",
+    "strike": 150,
+    "oi": 40540,
+    "last": 0.26
+   },
+   {
+    "type": "Call",
+    "strike": 140,
+    "oi": 37610,
+    "last": 0.49
+   },
+   {
+    "type": "Put",
+    "strike": 90,
+    "oi": 35100,
+    "last": 4.8
+   },
+   {
+    "type": "Call",
+    "strike": 250,
+    "oi": 29240,
+    "last": 0.02
+   },
+   {
+    "type": "Call",
+    "strike": 145,
+    "oi": 28480,
+    "last": 0.34
+   }
+  ]
+ },
+ "history": [
+  [
+   "2026-11-05",
+   115.16
+  ],
+  [
+   "2026-11-06",
+   116.1
+  ],
+  [
+   "2026-11-09",
+   119.79
+  ],
+  [
+   "2026-11-10",
+   117.98
+  ],
+  [
+   "2026-11-11",
+   128.38
+  ],
+  [
+   "2026-11-12",
+   127.11
+  ],
+  [
+   "2026-11-13",
+   125.35
+  ],
+  [
+   "2026-11-16",
+   119.09
+  ],
+  [
+   "2026-11-17",
+   115.0
+  ],
+  [
+   "2026-11-18",
+   113.89
+  ],
+  [
+   "2026-11-19",
+   110.57
+  ],
+  [
+   "2026-11-20",
+   101.19
+  ],
+  [
+   "2026-11-23",
+   113.68
+  ],
+  [
+   "2026-11-24",
+   109.5
+  ],
+  [
+   "2026-11-25",
+   103.88
+  ],
+  [
+   "2026-11-27",
+   107.13
+  ],
+  [
+   "2026-11-30",
+   110.44
+  ],
+  [
+   "2026-12-01",
+   109.23
+  ],
+  [
+   "2026-12-02",
+   107.19
+  ],
+  [
+   "2026-12-03",
+   107.69
+  ],
+  [
+   "2026-12-04",
+   97.52
+  ]
+ ]
+}

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oracle (ORCL) 多空標的總表 Dashboard</title>
+<style>
+:root{
+  --bg:#0d1117;--panel:#151b24;--panel2:#1b2330;--line:#2a3443;--text:#e6edf3;--mute:#8b98a9;
+  --long:#ff5a5f;--longbg:rgba(255,90,95,.12);--short:#2ecc8f;--shortbg:rgba(46,204,143,.12);
+  --neu:#f0b429;--neubg:rgba(240,180,41,.12);--accent:#58a6ff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",Segoe UI,sans-serif;font-size:14px;line-height:1.55}
+.wrap{max-width:1280px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px}
+h1{font-size:22px;margin:0}
+h1 small{display:block;font-size:12px;color:var(--mute);font-weight:400;margin-top:4px}
+.px{text-align:right}
+.px .big{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
+.px .chg{font-weight:600;font-variant-numeric:tabular-nums}
+.px .ts{font-size:11px;color:var(--mute)}
+h2{font-size:16px;margin:26px 0 10px;padding-left:10px;border-left:4px solid var(--accent)}
+h2.l{border-color:var(--long)} h2.s{border-color:var(--short)} h2.n{border-color:var(--neu)}
+.grid{display:grid;gap:10px}
+.k4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.c2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.kpi .lab{font-size:11px;color:var(--mute)}
+.kpi .val{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+.kpi .sub{font-size:11px;color:var(--mute)}
+.up{color:var(--long)} .dn{color:var(--short)} .warn{color:var(--neu)} .mute{color:var(--mute)}
+.alert{background:var(--neubg);border:1px solid var(--neu);border-radius:10px;padding:10px 12px;margin-bottom:14px}
+.alert b{color:var(--neu)}
+.err{background:var(--panel2);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;margin-bottom:14px;font-size:12px;color:var(--mute)}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;color:var(--mute);font-weight:600;background:var(--panel2);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tk{font-weight:700;font-size:15px;white-space:nowrap}
+.tag{display:inline-block;font-size:10px;padding:1px 7px;border-radius:99px;margin-right:4px;white-space:nowrap}
+.tag.l{background:var(--longbg);color:var(--long)} .tag.s{background:var(--shortbg);color:var(--short)}
+.tag.n{background:var(--neubg);color:var(--neu)} .tag.g{background:#263042;color:var(--mute)}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.side{border-radius:10px;padding:12px;border:1px solid}
+.side.l{background:var(--longbg);border-color:var(--long)} .side.s{background:var(--shortbg);border-color:var(--short)}
+.side h3{margin:0 0 8px;font-size:15px}
+.side.l h3{color:var(--long)} .side.s h3{color:var(--short)}
+.side ul,.card ul{margin:0;padding-left:18px}
+.side li,.card li{margin:3px 0}
+.card h3{margin:0 0 8px;font-size:14px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}
+.kv dt{color:var(--mute);white-space:nowrap} .kv dd{margin:0;font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:99px;overflow:hidden;display:flex;background:#263042;margin:6px 0 4px}
+.bar i{display:block;height:100%}
+.legend{font-size:11px;color:var(--mute);display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+.legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;background:var(--c)}
+svg{width:100%;height:auto;display:block}
+footer{margin-top:26px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--mute)}
+footer ul{padding-left:18px;margin:0}
+#loading{padding:40px;text-align:center;color:var(--mute)}
+@media(max-width:640px){.summary{grid-template-columns:1fr}.px{text-align:left}.px .big{font-size:28px}h1{font-size:19px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="loading">資料載入中…</div>
+  <div id="app" hidden></div>
+</div>
+
+<script>
+// ---------- 工具 ----------
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const has = v => v !== null && v !== undefined && !Number.isNaN(v);
+const fx = (v, d = 2) => has(v) ? Number(v).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d}) : "—";
+const usd = (v, d = 2) => has(v) ? "$" + fx(v, d) : "—";
+const big = v => !has(v) ? "—" : v >= 1e12 ? "$" + fx(v / 1e12, 2) + "T" : v >= 1e9 ? "$" + fx(v / 1e9, 2) + "B" : v >= 1e6 ? "$" + fx(v / 1e6, 1) + "M" : "$" + fx(v / 1e3, 0) + "K";
+const wan = v => !has(v) ? "—" : fx(v / 1e4, 0) + " 萬";
+const cls = v => !has(v) ? "mute" : v > 0 ? "up" : v < 0 ? "dn" : "mute";
+const pct = (v, d = 2) => has(v) ? (v > 0 ? "+" : "") + fx(v, d) + "%" : "—";
+const md = s => s ? s.slice(5).replace("-", "/") : "—";
+const kpi = (lab, val, sub, c = "") => `<div class="card kpi"><div class="lab">${lab}</div><div class="val ${c}">${val}</div><div class="sub">${sub || ""}</div></div>`;
+const ul = a => "<ul>" + (a || []).map(x => `<li>${esc(x)}</li>`).join("") + "</ul>";
+const kv = rows => '<dl class="kv">' + rows.map(r => `<dt>${esc(r[0])}</dt><dd>${r[2] ? r[1] : esc(r[1])}</dd>`).join("") + "</dl>";
+
+// ---------- 區塊 ----------
+function chart(h) {
+  if (!h || h.length < 2) return '<div class="mute">尚無歷史資料</div>';
+  const W = 900, H = 260, L = 48, R = 60, T = 18, B = 30;
+  const vals = h.map(p => p[1]), lo = Math.min(...vals), hi = Math.max(...vals);
+  const step = (hi - lo) > 40 ? 10 : (hi - lo) > 15 ? 5 : 2;
+  const min = Math.floor(lo / step) * step - step, max = Math.ceil(hi / step) * step + step;
+  const x = i => L + i * (W - L - R) / (h.length - 1), y = v => T + (max - v) * (H - T - B) / (max - min);
+  let s = "";
+  for (let g = min; g <= max; g += step) s += `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}" stroke="#2a3443"/><text x="${L - 8}" y="${y(g) + 4}" fill="#8b98a9" font-size="11" text-anchor="end">${g}</text>`;
+  const pts = h.map((p, i) => x(i) + "," + y(p[1])).join(" ");
+  s += `<polygon points="${L},${H - B} ${pts} ${W - R},${H - B}" fill="rgba(88,166,255,.10)"/><polyline points="${pts}" fill="none" stroke="#58a6ff" stroke-width="2"/>`;
+  const every = Math.ceil(h.length / 7), last = h.length - 1, iHi = vals.indexOf(hi);
+  h.forEach((p, i) => {
+    if (i % every === 0 && last - i >= every / 2 || i === last) s += `<text x="${x(i)}" y="${H - 10}" fill="#8b98a9" font-size="11" text-anchor="middle">${md(p[0])}</text>`;
+    s += `<circle cx="${x(i)}" cy="${y(p[1])}" r="3" fill="#58a6ff"><title>${md(p[0])}　$${fx(p[1])}</title></circle>`;
+  });
+  if (iHi !== last) s += `<text x="${x(iHi)}" y="${y(hi) - 8}" fill="#e6edf3" font-size="12" text-anchor="middle">高 ${fx(hi)}</text>`;
+  s += `<circle cx="${x(last)}" cy="${y(vals[last])}" r="5" fill="#f0b429"/><text x="${x(last) + 8}" y="${y(vals[last]) + 4}" fill="#f0b429" font-size="12" font-weight="700">${fx(vals[last])}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="ORCL 近期收盤價折線圖">${s}</svg>`;
+}
+
+function instTable(list, extra, side) {
+  const t = side === "long" ? "l" : "s";
+  const rows = list.map(i => `<tr>
+    <td class="tk">${esc(i.ticker)}</td>
+    <td>${esc(i.name)}<br><span class="tag ${/間接/.test(i.type) ? "g" : t}">${esc(i.type)}</span></td>
+    <td class="num">${esc(i.exposure)}</td>
+    <td class="num">${usd(i.price)}${has(i.change_pct) ? `<br><span class="${cls(i.change_pct)}">${pct(i.change_pct)}</span>` : ""}${i.price_note ? `<br><span class="tag g">${esc(i.price_note)}</span>` : (has(i.price) && i.asof ? `<br><span class="mute" style="font-size:11px">${md(i.asof)}</span>` : "")}</td>
+    <td class="num">${has(i.volume) ? wan(i.volume) + "股" : "—"}</td>
+    <td class="num">${i.ticker === "ORCL" ? "—" : big(i.aum)}</td>
+    <td class="num">${has(i.expense) ? fx(i.expense, 2) + "%" : "—"}</td>
+    <td>${esc(i.note)}</td></tr>`).join("") +
+    (extra || []).map(i => `<tr><td class="tk">${esc(i.ticker)}</td><td>${esc(i.name)}<br><span class="tag ${t}">${esc(i.type)}</span></td><td class="num">${esc(i.exposure)}</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td>${esc(i.note)}</td></tr>`).join("");
+  return `<div class="tblwrap"><table><thead><tr><th>代號</th><th>名稱／類型</th><th>曝險</th><th>最新價</th><th>成交量</th><th>規模 AUM</th><th>費用率</th><th>重點與風險</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function render(d) {
+  const q = d.quote || {}, a = d.analyst || {}, o = d.ownership || {}, sh = d.short || {}, op = d.options || {}, m = d.manual || {}, cr = m.credit || {};
+  const longs = d.instruments.filter(i => i.side === "long"), shorts = d.instruments.filter(i => i.side === "short");
+  const ne = m.non_etf || {};
+  const upd = new Date(d.updated_at);
+  const updTxt = isNaN(upd) ? "—" : upd.toLocaleString("zh-TW", {timeZone: "Asia/Taipei", hour12: false}) + "（台北）";
+  const fromHi = has(q.high52) && has(q.price) ? (q.price / q.high52 - 1) * 100 : null;
+  const upside = has(a.target_mean) && has(q.price) ? (a.target_mean / q.price - 1) * 100 : null;
+  const volx = has(q.volume) && has(q.avg_volume) && q.avg_volume ? q.volume / q.avg_volume : null;
+  const other = has(o.inst_pct) && has(o.insider_pct) ? Math.max(0, 100 - o.inst_pct - o.insider_pct) : null;
+  const siChg = has(sh.shares) && has(sh.prior_shares) && sh.prior_shares ? (sh.shares / sh.prior_shares - 1) * 100 : null;
+  const cp = has(op.call_oi) && has(op.put_oi) && (op.call_oi + op.put_oi) ? op.call_oi / (op.call_oi + op.put_oi) * 100 : null;
+  const names = l => l.map(i => i.ticker).join("、");
+  const lev = longs.filter(i => /倍做多/.test(i.type)), ind = longs.filter(i => /間接/.test(i.type));
+  const inv = shorts.filter(i => !/間接/.test(i.type)), indS = shorts.filter(i => /間接/.test(i.type));
+
+  let h = `
+<header>
+  <h1>Oracle (NYSE: ORCL) 多空標的總表
+    <small>可交易相關標的匯整｜股價 × 基本面 × 籌碼面｜配色採台股慣例：<span class="up">紅＝多／漲</span>、<span class="dn">綠＝空／跌</span></small></h1>
+  <div class="px">
+    <div class="big">${usd(q.price)}</div>
+    <div class="chg ${cls(q.change)}">${has(q.change) ? (q.change >= 0 ? "▲ " : "▼ ") + fx(Math.abs(q.change)) : "—"}（${pct(q.change_pct)}）</div>
+    <div class="ts">行情日 ${esc(q.asof || "—")}（美股收盤）｜資料更新 ${esc(updTxt)}${d.source === "seed" ? "｜種子資料" : ""}</div>
+  </div>
+</header>`;
+  if (m.alert) h += `<div class="alert"><b>事件焦點：</b>${esc(m.alert)}</div>`;
+  if (d.errors && d.errors.length) h += `<div class="err">⚠ 本次更新有 ${d.errors.length} 項抓取失敗，已沿用舊值：${esc(d.errors.slice(0, 4).join("；"))}${d.errors.length > 4 ? "…" : ""}</div>`;
+
+  h += `<div class="grid k4">
+    ${kpi("市值", big(q.market_cap), has(q.shares_out) ? "流通股數 " + fx(q.shares_out / 1e9, 2) + "B" : "")}
+    ${kpi("52 週區間", fx(q.low52) + " – " + fx(q.high52), `距高點 <span class="${cls(fromHi)}">${pct(fromHi, 1)}</span>`)}
+    ${kpi("年初至今", pct(q.ytd_pct), "", cls(q.ytd_pct))}
+    ${kpi("本益比（TTM）", has(q.pe) ? fx(q.pe, 1) + "x" : "—", `EPS ${fx(q.eps)}｜P/S ${fx(q.ps)}`)}
+    ${kpi("股利殖利率", has(q.div_yield) ? fx(q.div_yield) + "%" : "—", has(q.div_rate) ? "年配 " + usd(q.div_rate) : "")}
+    ${kpi("成交量", has(q.volume) ? fx(q.volume / 1e6, 1) + "M" : "—", has(volx) ? `均量 ${fx(q.avg_volume / 1e6, 1)}M（${fx(volx, 1)} 倍）` : "")}
+    ${kpi("5 年期 CDS", has(cr.cds_5y_bp) ? fx(cr.cds_5y_bp) + " bp" : "—", esc((cr.cds_note || "") + (cr.rating ? "｜信評 " + cr.rating : "")) + ' <span class="tag g">人工</span>', "warn")}
+    ${kpi("分析師目標均價", usd(a.target_mean), `${has(a.count) ? fx(a.count, 0) + " 家｜" : ""}區間 ${usd(a.target_low, 0)}–${usd(a.target_high, 0)}`)}
+  </div>
+
+  <h2>近期收盤走勢</h2><div class="card">${chart(d.history)}</div>
+
+  <h2>多空總表（一覽）</h2>
+  <div class="summary">
+    <div class="side l"><h3>▲ 做多工具</h3><ul>
+      <li><b>現股</b>：ORCL</li>
+      <li><b>單一個股 2 倍做多 ETF</b>：${esc(names(lev))}</li>
+      <li><b>高權重 ETF（間接）</b>：${esc(names(ind))}</li>
+      ${(ne.long || []).map(i => `<li><b>${esc(i.type)}</b>：${esc(i.ticker)}</li>`).join("")}
+    </ul></div>
+    <div class="side s"><h3>▼ 做空工具</h3><ul>
+      <li><b>單一個股反向 ETF</b>：${esc(inv.map(i => i.ticker + "（" + i.exposure.split(" ")[0] + "）").join("、"))}</li>
+      <li><b>反向籃子（間接）</b>：${esc(names(indS))}</li>
+      ${(ne.short || []).map(i => `<li><b>${esc(i.type)}</b>：${esc(i.ticker)}</li>`).join("")}
+    </ul></div>
+  </div>
+
+  <h2 class="l">做多標的明細</h2>${instTable(longs, ne.long, "long")}
+  <h2 class="s">做空標的明細</h2>${instTable(shorts, ne.short, "short")}`;
+
+  if ((m.unconfirmed || []).length) h += `<h2 class="n">收益型／尚未確認上市</h2><div class="tblwrap"><table><thead><tr><th>代號</th><th>名稱</th><th>狀態</th><th>說明</th></tr></thead><tbody>${m.unconfirmed.map(u => `<tr><td class="tk">${esc(u.ticker)}</td><td>${esc(u.name)}</td><td><span class="tag n">未確認</span></td><td>${esc(u.note)}</td></tr>`).join("")}</tbody></table></div>`;
+
+  h += `<h2>基本面 <span class="tag g">人工維護 ${esc(m.asof || "")}</span></h2><div class="grid c2">${(m.cards || []).map(c => `<div class="card"><h3>${esc(c.title)}</h3>${c.rows ? kv(c.rows) : ul(c.list)}</div>`).join("")}</div>`;
+
+  h += `<h2>籌碼面</h2><div class="grid c2">
+    <div class="card"><h3>股權結構</h3>
+      ${has(other) ? `<div class="bar"><i style="width:${o.inst_pct}%;background:var(--accent)"></i><i style="width:${o.insider_pct}%;background:var(--neu)"></i><i style="width:${other}%;background:#5b6677"></i></div>
+      <div class="legend"><span style="--c:var(--accent)">機構 ${fx(o.inst_pct, 1)}%</span><span style="--c:var(--neu)">內部人 ${fx(o.insider_pct, 1)}%</span><span style="--c:#5b6677">其他 ${fx(other, 1)}%</span></div>` : '<div class="mute">—</div>'}
+      ${(o.top_holders || []).length ? kv(o.top_holders.map(t => [t.name, fx(t.pct, 2) + "%（" + fx(t.shares / 1e6, 1) + "M 股）"])) : "<ul><li>內部人持股比重高，實際流通籌碼比帳面少</li></ul>"}
+    </div>
+    <div class="card"><h3>空單（結算日 ${esc(sh.asof || "—")}）</h3>${kv([
+      ["空單餘額", `${wan(sh.shares)}股${has(siChg) ? `（較前期 <span class="${cls(siChg)}">${pct(siChg, 1)}</span>）` : ""}`, 1],
+      ["佔自由流通", has(sh.pct_float) ? fx(sh.pct_float) + "%" : "—"],
+      ["佔流通在外", has(sh.pct_out) ? fx(sh.pct_out) + "%" : "—"],
+      ["回補天數", has(sh.days_to_cover) ? fx(sh.days_to_cover) + " 天" : "—"],
+      ["前期餘額", wan(sh.prior_shares) + "股"]])}
+      <ul style="margin-top:8px"><li>${has(sh.days_to_cover) && sh.days_to_cover < 3 ? "回補天數低，軋空條件不足" : "回補天數偏高，留意軋空風險"}</li></ul>
+    </div>
+    <div class="card"><h3>選擇權籌碼</h3>
+      ${has(cp) ? `<div class="bar"><i style="width:${cp}%;background:var(--long)"></i><i style="width:${100 - cp}%;background:var(--short)"></i></div>
+      <div class="legend"><span style="--c:var(--long)">Call ${fx(cp, 0)}%</span><span style="--c:var(--short)">Put ${fx(100 - cp, 0)}%</span></div>` : ""}
+      ${kv([["總未平倉", has(op.total_oi) ? wan(op.total_oi) + "口" : "—"], ["Put/Call（未平倉）", fx(op.pc_oi)], ["Put/Call（成交量）", fx(op.pc_vol)], ["價平 IV", has(op.atm_iv) ? fx(op.atm_iv, 1) + "%" : "—"]])}
+    </div>
+    <div class="card"><h3>最大未平倉合約（到期 ${esc(op.top_expiry || "—")}）</h3>
+      ${(op.top || []).length ? kv(op.top.map(t => [`$${fx(t.strike, 0)} ${t.type}`, `<span class="${t.type === "Call" ? "up" : "dn"}">${fx(t.oi / 1e4, 2)} 萬口</span>　收 ${usd(t.last)}${has(t.iv) && t.iv ? "　IV " + fx(t.iv, 0) + "%" : ""}`, 1])) : '<div class="mute">—</div>'}
+    </div>
+  </div>`;
+
+  const th = m.thesis || {};
+  h += `<h2>多空論點對照 <span class="tag g">人工維護</span></h2><div class="summary">
+    <div class="side l"><h3>▲ 多方論點</h3>${ul(th.long)}</div><div class="side s"><h3>▼ 空方論點</h3>${ul(th.short)}</div></div>
+  <footer><ul>
+    <li>自動資料：行情、估值、空單、股權、選擇權由 GitHub Actions 於每個美股交易日收盤後透過 yfinance（Yahoo Finance）抓取；空單為交易所每月兩次公布的結算數據。</li>
+    <li>人工資料：財報數字、CDS／債券、13F 動向、論點、ETF 內 ORCL 權重（${esc(m.weights_asof || "—")}）在 <code>config/</code> 內維護，不會自動更新。</li>
+    <li>槓桿／反向單一個股 ETF 以「單日」報酬為目標，持有超過一天會因複利偏離倍數。</li>
+    <li>本頁為資訊整理，不構成投資建議；下單前請以券商即時報價為準。</li>
+  </ul></footer>`;
+  document.getElementById("app").innerHTML = h;
+  document.getElementById("app").hidden = false;
+  document.getElementById("loading").hidden = true;
+}
+
+fetch("data/data.json?t=" + Date.now(), {cache: "no-store"})
+  .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+  .then(render)
+  .catch(e => { document.getElementById("loading").textContent = "資料載入失敗：" + e.message + "（請確認 docs/data/data.json 存在，且頁面是透過 http(s) 開啟）"; });
+</script>
+</body>
+</html>
