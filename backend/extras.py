@@ -219,10 +219,13 @@ def nasdaq_short_interest(ticker: str) -> list:
 def finra_short_interest(ticker: str) -> list:
     """FINRA 公開資料 API（consolidatedShortInterest）：含 NYSE 個股，每月兩次結算。"""
     import urllib.request
+    # 注意：FINRA 只允許在指定 settlementDate 等於某值時排序，因此改用日期區間篩選、自行排序
+    start = (datetime.now(timezone.utc) - timedelta(days=730)).strftime("%Y-%m-%d")
+    end = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     body = json.dumps({
         "compareFilters": [{"compareType": "equal", "fieldName": "symbolCode", "fieldValue": ticker.upper()}],
-        "fields": ["settlementDate", "currentShortPositionQuantity", "daysToCoverQuantity", "averageDailyVolumeQuantity"],
-        "sortFields": ["-settlementDate"], "limit": 60,
+        "dateRangeFilters": [{"fieldName": "settlementDate", "startDate": start, "endDate": end}],
+        "limit": 200,
     }).encode()
     req = urllib.request.Request("https://api.finra.org/data/group/otcMarket/name/consolidatedShortInterest", data=body, method="POST",
                                  headers={"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "Mozilla/5.0"})
