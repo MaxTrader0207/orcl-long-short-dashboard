@@ -1,21 +1,7 @@
 {
- "updated_at": "2026-12-08T01:10:44Z",
+ "updated_at": "2026-12-08T01:13:12Z",
  "source": "yfinance",
- "errors": [
-  "ORCL 抓取失敗：unsupported operand type(s) for -: 'NoneType' and 'float'",
-  "ORCU 抓取失敗：unsupported operand type(s) for -: 'NoneType' and 'float'",
-  "ORCX 抓取失敗：unsupported operand type(s) for -: 'NoneType' and 'float'",
-  "ORAC 抓取失敗：unsupported operand type(s) for -: 'NoneType' and 'float'",
-  "IGV 抓取失敗：unsupported operand type(s) for -: 'NoneType' and 'float'",
-  "TDIV 抓取失敗：unsupported operand type(s) for -: 'NoneType' and 'float'",
-  "FEPI 抓取失敗：unsupported operand type(s) for -: 'NoneType' and 'float'",
-  "FDN 抓取失敗：unsupported operand type(s) for -: 'NoneType' and 'float'",
-  "TRFK 抓取失敗：unsupported operand type(s) for -: 'NoneType' and 'float'",
-  "OAIW 抓取失敗：unsupported operand type(s) for -: 'NoneType' and 'float'",
-  "ORCS 抓取失敗：unsupported operand type(s) for -: 'NoneType' and 'float'",
-  "ORCZ 抓取失敗：unsupported operand type(s) for -: 'NoneType' and 'float'",
-  "BERZ 抓取失敗：unsupported operand type(s) for -: 'NoneType' and 'float'"
- ],
+ "errors": [],
  "instruments": [
   {
    "ticker": "ORCL",
@@ -458,7 +444,7 @@
   "change_pct": -9.443778965343885,
   "prev_close": 107.69000244140625,
   "asof": "2026-12-04",
-  "volume": 37190494.0,
+  "volume": 56511500.0,
   "avg_volume": 35717533.0,
   "market_cap": 295558742016.0,
   "shares_out": 3117708046.0,
@@ -534,10 +520,10 @@
   "asof": "2026-11-13"
  },
  "options": {
-  "total_oi": 3822610.0,
+  "total_oi": 3822657.0,
   "call_oi": 2051760.0,
-  "put_oi": 1770850.0,
-  "pc_oi": 0.8630882754318244,
+  "put_oi": 1770897.0,
+  "pc_oi": 0.8631111825944555,
   "top_expiry": "2026-12-18",
   "atm_iv": 123.82850585937497,
   "top": [
@@ -584,7 +570,7 @@
     "iv": 162.3048759765625
    }
   ],
-  "pc_vol": 0.9241125828470661,
+  "pc_vol": 0.9241175363338254,
   "asof": "2026-12-08"
  },
  "history": [
