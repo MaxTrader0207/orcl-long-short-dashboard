@@ -50,7 +50,8 @@ def keep(new: dict, old: dict) -> dict:
 def fetch_quote(yf, ticker: str) -> dict:
     """單一標的的最新價、漲跌、量、規模、費用率。"""
     tk = yf.Ticker(ticker)
-    hist = tk.history(period="5d", auto_adjust=False)
+    # Yahoo 偶爾會回傳收盤價為空的最新一列（資料尚未定稿），先剔除
+    hist = tk.history(period="5d", auto_adjust=False).dropna(subset=["Close"])
     out: dict = {}
     if len(hist) >= 1:
         last = hist.iloc[-1]
@@ -77,7 +78,7 @@ def fetch_underlying(yf) -> dict:
     tk = yf.Ticker(UNDERLYING)
     res: dict = {}
 
-    hist = tk.history(period="1y", auto_adjust=False)
+    hist = tk.history(period="1y", auto_adjust=False).dropna(subset=["Close"])
     closes = hist["Close"].dropna()
     last, prev = num(closes.iloc[-1]), num(closes.iloc[-2])
     year = closes.index[-1].year
