@@ -198,10 +198,37 @@
     {
       "title": "13F 機構動向（2026 Q3）",
       "list": [
-        "買進：Marshall Wace $412M、Susquehanna $382M、Man Group $54M",
-        "新建倉：PointState $98M、Light Street $19M",
-        "賣出：Tudor $164M",
-        "近 90 日內部人：33 筆買進、46 筆賣出（賣出約 $45.9M）"
+        {
+          "title": "買進",
+          "tone": "up",
+          "items": [
+            "Marshall Wace　$412M",
+            "Susquehanna　$382M",
+            "Man Group　$54M"
+          ]
+        },
+        {
+          "title": "新建倉",
+          "tone": "up",
+          "items": [
+            "PointState　$98M",
+            "Light Street　$19M"
+          ]
+        },
+        {
+          "title": "賣出",
+          "tone": "dn",
+          "items": [
+            "Tudor　$164M"
+          ]
+        },
+        {
+          "title": "近 90 日內部人",
+          "items": [
+            "買進　33 筆",
+            "賣出　46 筆（約 $45.9M）"
+          ]
+        }
       ]
     }
   ],
