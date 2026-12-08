@@ -54,6 +54,7 @@ h2 .tag{font-weight:500}
 .next .tx{font-size:14px}
 .next .tx b{display:block;color:var(--neu)}
 
+.concl .hl{color:var(--long);font-weight:700}
 ol.concl{margin:0;padding-left:20px}
 ol.concl li{margin:0 0 8px} ol.concl li:last-child{margin:0}
 .tl{list-style:none;margin:0;padding:0}
@@ -185,6 +186,9 @@ const kv = (rows, c = "") => '<dl class="kv ' + c + '">' + rows.map(r => `<dt>${
 const ul = a => '<ul class="pl">' + (a || []).map(x => `<li>${esc(x)}</li>`).join("") + "</ul>";
 const toast = t => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 1600); };
 
+// 結論：「：」前的標題與 **…** 標記的重點以紅字顯示
+const hl = x => { const i = x.indexOf("："), mk = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="hl">$1</b>');
+  return i > 0 ? `<b class="hl">${esc(x.slice(0, i))}</b>：${mk(x.slice(i + 1))}` : mk(x); };
 let D = null;
 const UI = {long: {f: "all", s: "vol"}, short: {f: "all", s: "vol"}};
 
@@ -203,7 +207,7 @@ function pageOverview(d) {
   let h = "";
   if (d.errors && d.errors.length) h += `<div class="err">⚠ 本次更新有 ${d.errors.length} 項抓取失敗，已沿用舊值</div>`;
   if (ne && days >= 0) h += `<div class="next"><div class="dd num">${days}<small>天</small></div><div class="tx"><b>下一個催化劑｜${esc(md(ne.date))}</b>${esc(ne.text)}</div></div>`;
-  h += `<h2>結論 <span class="tag g">人工 ${esc(md(m.asof))}</span></h2><div class="card"><ol class="concl">${(m.conclusion || []).map(x => `<li>${x.includes("：") ? `<b>${esc(x.split("：")[0])}</b>：${esc(x.slice(x.indexOf("：") + 1))}` : esc(x)}</li>`).join("")}</ol></div>
+  h += `<h2>結論 <span class="tag g">人工 ${esc(md(m.asof))}</span></h2><div class="card"><ol class="concl">${(m.conclusion || []).map(x => `<li>${hl(x)}</li>`).join("")}</ol></div>
   <h2>關鍵訊號</h2><div class="chips">
     ${chip("價格位置", `距低點 ${pct(fromLo, 1)}`, `52 週 ${fx(q.low52)}–${fx(q.high52)}｜距高點 ${pct(fromHi, 1)}`, "var(--short)")}
     ${chip("分析師目標", `隱含 ${pct(upside, 0)}`, `均價 ${usd(a.target_mean)}｜${has(a.count) ? fx(a.count, 0) + " 家" : ""}`, "var(--long)")}

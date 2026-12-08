@@ -65,6 +65,7 @@ footer ul{padding-left:18px;margin:0}
 .tl li>span{min-width:0;overflow-wrap:anywhere}
 .wrap{overflow-x:hidden}
 .top h3{font-size:15px;margin:0 0 10px}
+.concl .hl{color:var(--long);font-weight:700}
 .tl{list-style:none;margin:0;padding:0}
 .tl li{display:grid;grid-template-columns:54px 1fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
 .tl li:last-child{border-bottom:none;padding-bottom:0}
@@ -114,6 +115,9 @@ const kpi = (lab, val, sub, c = "") => `<div class="card kpi"><div class="lab">$
 const ul = a => "<ul>" + (a || []).map(x => `<li>${esc(x)}</li>`).join("") + "</ul>";
 const kv = rows => '<dl class="kv">' + rows.map(r => `<dt>${esc(r[0])}</dt><dd>${r[2] ? r[1] : esc(r[1])}</dd>`).join("") + "</dl>";
 
+// 結論：「：」前的標題與 **…** 標記的重點以紅字顯示
+const hl = x => { const i = x.indexOf("："), mk = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="hl">$1</b>');
+  return i > 0 ? `<b class="hl">${esc(x.slice(0, i))}</b>：${mk(x.slice(i + 1))}` : mk(x); };
 // ---------- 區塊 ----------
 function instTable(list, extra, side) {
   const t = side === "long" ? "l" : "s";
@@ -165,7 +169,7 @@ function render(d) {
   const days = ne2 ? Math.ceil((new Date(ne2.date + "T21:00:00Z") - Date.now()) / 864e5) : null;
   h += `<h2 style="margin-top:0">近期焦點與結論 <span class="tag g">人工維護 ${esc(m.asof || "")}</span></h2>
   <div class="top">
-    <div class="card"><h3>結論</h3><ol class="concl">${(m.conclusion || []).map(x => `<li>${x.includes("：") ? `<b>${esc(x.split("：")[0])}</b>：${esc(x.slice(x.indexOf("：") + 1))}` : esc(x)}</li>`).join("")}</ol></div>
+    <div class="card"><h3>結論</h3><ol class="concl">${(m.conclusion || []).map(x => `<li>${hl(x)}</li>`).join("")}</ol></div>
     <div class="card"><h3>近期焦點</h3>
       ${ne2 && days >= 0 ? `<div class="next" style="margin:0 0 8px">下一個催化劑：${esc(md(ne2.date))} ${esc(ne2.text)}（${days === 0 ? "今天" : "還有 " + days + " 天"}）</div>` : ""}
       <ul class="tl">${(m.focus || []).map(f => `<li><span class="d">${esc(f.date)}</span><span><span class="tag ${tagc(f.tag)}">${esc(f.tag)}</span> ${esc(f.text)}</span></li>`).join("")}</ul></div>
