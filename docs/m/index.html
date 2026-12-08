@@ -133,6 +133,15 @@ nav.tb button .i{font-size:19px;line-height:1}
 nav.tb button.on{color:var(--text)}
 nav.tb button.on[data-p=long]{color:var(--long)} nav.tb button.on[data-p=short]{color:var(--short)}
 nav.tb button.on[data-p=ov],nav.tb button.on[data-p=fu],nav.tb button.on[data-p=ch]{color:var(--accent)}
+.ot{width:100%;min-width:0;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ot{font-size:14px}
+.ot th{font-size:11.5px;color:var(--mute);font-weight:600;text-align:right;padding:0 0 6px;background:none;border-bottom:1px solid var(--line)}
+.ot td{text-align:right;padding:7px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+.ot th:first-child,.ot td:first-child{text-align:left}
+.ot th+th,.ot td+td{padding-left:10px}
+.ot tbody tr:last-child td{border-bottom:1px solid var(--line)}
+.ot tfoot td{border:0;padding-top:8px;color:var(--mute)}.ot tfoot td b{color:var(--text)}
+.ot-note{font-size:11.5px;color:var(--mute);margin-top:6px}
 #loading{padding:60px 20px;text-align:center;color:var(--mute)}
 .toast{position:fixed;left:50%;bottom:calc(74px + var(--bot));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:7px 14px;font-size:13px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
@@ -190,6 +199,14 @@ const toast = t => { const e = $("#toast"); e.textContent = t; e.classList.add("
 // 結論：「：」前的標題為紅字，內容中 **…** 標記的關鍵字加黃色底線
 const hl = x => { const i = x.indexOf("："), mk = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<span class="kw">$1</span>');
   return i > 0 ? `<b class="hl">${esc(x.slice(0, i))}</b>：${mk(x.slice(i + 1))}` : mk(x); };
+// 最大未平倉合約表：市值 = 未平倉口數 × 最後成交價 × 100 股
+const optTable = op => { const t = op.top || []; if (!t.length) return '<div class="mute">—</div>';
+  const mv = x => has(x.oi) && has(x.last) ? x.oi * x.last * 100 : null, tot = t.reduce((s, x) => s + (mv(x) || 0), 0);
+  return `<table class="ot"><thead><tr><th>合約</th><th>未平倉</th><th>收盤</th><th>市值</th></tr></thead><tbody>${t.map(x => `<tr>
+    <td>$${fx(x.strike, 0)} <span class="${x.type === "Call" ? "up" : "dn"}">${x.type}</span></td>
+    <td class="${x.type === "Call" ? "up" : "dn"}">${fx(x.oi / 1e4, 2)} 萬口</td><td>${usd(x.last)}</td><td><b>${big(mv(x))}</b></td></tr>`).join("")}</tbody>
+    <tfoot><tr><td colspan="3">合計市值</td><td><b>${big(tot)}</b></td></tr></tfoot></table>
+    <div class="ot-note">市值＝未平倉口數 × 最後成交價 × 100 股；成交價為該合約最後一筆成交，冷門合約可能不是當日價格。</div>`; };
 // CDS 近 1 年走勢（預設摺疊，首次展開才繪圖）
 const cdsBlock = (d, cr) => { const h = d.cds_history || [];
   return `<details class="cds-d" id="cdsD"><summary>CDS 近 1 年走勢<small>${h.length ? esc(h[0][0].slice(0, 7).replace("-", "/")) + "–" + esc(h[h.length - 1][0].slice(5).replace("-", "/")) + "｜" + h.length + " 筆" : "尚無資料"}</small></summary>
@@ -296,7 +313,7 @@ function pageChips(d) {
   h += `<h2>選擇權 <span class="tag g">${esc(md(op.asof))}</span></h2><div class="card">
     ${has(cp) ? `<div class="bar"><i style="width:${cp}%;background:var(--long)"></i><i style="width:${100 - cp}%;background:var(--short)"></i></div><div class="legend"><span style="--c:var(--long)">Call ${fx(cp, 0)}%</span><span style="--c:var(--short)">Put ${fx(100 - cp, 0)}%</span></div>` : ""}
     ${kv([["總未平倉", has(op.total_oi) ? wan(op.total_oi) + "口" : "—"], ["Put/Call（未平倉）", fx(op.pc_oi)], ["Put/Call（成交量）", fx(op.pc_vol)], ["價平 IV", has(op.atm_iv) ? fx(op.atm_iv, 1) + "%" : "—"]])}</div>`;
-  if ((op.top || []).length) h += `<h2>最大未平倉合約 <span class="tag g">到期 ${esc(md(op.top_expiry))}</span></h2><div class="card">${kv(op.top.map(t => [`$${fx(t.strike, 0)} ${t.type}`, `<span class="${t.type === "Call" ? "up" : "dn"}">${fx(t.oi / 1e4, 2)} 萬口</span>　收 ${usd(t.last)}`, 1]))}</div>`;
+  if ((op.top || []).length) h += `<h2>最大未平倉合約 <span class="tag g">到期 ${esc(md(op.top_expiry))}</span></h2><div class="card">${optTable(op)}</div>`;
   h += `<h2>股權結構</h2><div class="card">${has(other) ? `<div class="bar"><i style="width:${o.inst_pct}%;background:var(--accent)"></i><i style="width:${o.insider_pct}%;background:var(--neu)"></i><i style="width:${other}%;background:#5b6677"></i></div>
     <div class="legend"><span style="--c:var(--accent)">機構 ${fx(o.inst_pct, 1)}%</span><span style="--c:var(--neu)">內部人 ${fx(o.insider_pct, 1)}%</span><span style="--c:#5b6677">其他 ${fx(other, 1)}%</span></div>` : ""}
     ${(o.top_holders || []).length ? `<h3 style="margin-top:6px">前大機構股東</h3>` + kv(o.top_holders.map(t => [t.name, fx(t.pct, 2) + "%"])) : ""}</div>`;
