@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<title>ORCL 近 5 天選擇權未平倉變化（預覽）</title>
+<style>
+:root{--bg:#0d1117;--panel:#161c26;--panel2:#1d2531;--line:#2a3443;--text:#e6edf3;--mute:#93a1b3;
+  --long:#ff5a5f;--longbg:rgba(255,90,95,.13);--short:#2ecc8f;--shortbg:rgba(46,204,143,.13);--neu:#f0b429;--neubg:rgba(240,180,41,.13);--accent:#58a6ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:14.5px;line-height:1.55}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.wrap{max-width:820px;margin:0 auto;padding:14px 12px 40px}
+.num{font-variant-numeric:tabular-nums}
+.up{color:var(--long)} .dn{color:var(--short)} .mute{color:var(--mute)} .warn{color:var(--neu)} .acc{color:var(--accent)}
+h1{font-size:19px;margin:0 0 2px} .sub{font-size:12.5px;color:var(--mute)}
+h2{font-size:15.5px;margin:22px 2px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;background:#263042;color:var(--mute);font-weight:500}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px}
+.demo{background:var(--neubg);border:1px solid var(--neu);color:var(--neu);border-radius:12px;padding:10px 12px;margin:12px 0;font-size:13px}
+.demo b{color:var(--text)}
+.ctl{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;display:flex;gap:8px;flex-wrap:wrap}
+.seg{display:flex;background:var(--panel2);border-radius:10px;padding:3px;gap:3px;overflow-x:auto;scrollbar-width:none;flex:1 1 auto}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:1 0 auto;min-height:36px;padding:0 12px;border-radius:8px;font-size:13.5px;font-weight:600;color:var(--mute);white-space:nowrap}
+.seg button.on{background:var(--panel);color:var(--text);box-shadow:0 0 0 1px var(--line)}
+.seg .lab{flex:0 0 auto;align-self:center;font-size:12px;color:var(--mute);padding:0 4px 0 6px}
+/* 5 天總覽 */
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:12px;padding:9px 10px;min-width:0}
+.tile .l{font-size:12px;color:var(--mute)} .tile .v{font-size:19px;font-weight:800} .tile .s{font-size:11.5px;color:var(--mute)}
+.read{margin-top:10px;background:var(--panel2);border-radius:12px;padding:10px 12px;font-size:13.5px}
+.read b{color:var(--neu)} .read ul{margin:4px 0 0;padding-left:18px} .read li{margin:2px 0}
+/* 每日列表 */
+.days{display:flex;flex-direction:column;gap:8px}
+.day{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:62px 1fr auto;gap:4px 10px;align-items:center}
+.day .d{font-weight:800;font-size:15px}.day .d small{display:block;font-size:11.5px;font-weight:600}
+.day .bars{display:flex;flex-direction:column;gap:4px;min-width:0}
+.hb{display:flex;align-items:center;gap:6px;font-size:12px}
+.hb .lb{width:30px;color:var(--mute)}
+.hb .tr{flex:1;height:10px;position:relative;background:#1d2531;border-radius:3px}
+.hb .tr i{position:absolute;top:0;bottom:0;border-radius:3px}
+.hb .tr .z{left:50%;width:1px;background:#4a5568}
+.hb .vv{width:64px;text-align:right;font-variant-numeric:tabular-nums}
+.day .top{grid-column:2/-1;font-size:12px;color:var(--mute)}
+.day .pc{text-align:right;font-size:12px;color:var(--mute);white-space:nowrap}.day .pc b{display:block;color:var(--text);font-size:14px}
+/* 熱力圖 */
+.hm-wrap{overflow-x:auto}
+table.hm{border-collapse:separate;border-spacing:2px;width:100%;min-width:430px;font-variant-numeric:tabular-nums}
+table.hm th{font-size:11.5px;color:var(--mute);font-weight:600;padding:4px 2px;text-align:center;white-space:nowrap}
+table.hm th small{display:block;font-weight:500;font-size:10.5px}
+table.hm td{text-align:center;font-size:11.5px;padding:0;height:30px;border-radius:5px;cursor:pointer;white-space:nowrap}
+table.hm td.k{background:none;font-weight:700;font-size:12.5px;text-align:right;padding-right:6px;cursor:default;position:sticky;left:0;background:var(--panel)}
+table.hm td.k small{display:block;font-size:9.5px;line-height:1;font-weight:600}
+table.hm td.tot{font-weight:800;outline:1px solid var(--line)}
+table.hm tr.spot td.k{color:var(--accent)}
+table.hm td.sel{outline:2px solid var(--text)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);margin-top:8px;align-items:center}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.grad{display:inline-block;width:70px;height:10px;border-radius:2px;vertical-align:-1px;margin:0 4px}
+.detail{margin-top:10px;background:var(--panel2);border-radius:12px;padding:10px 12px;font-size:13px}
+.detail table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.detail td,.detail th{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line)}
+.detail th{color:var(--mute);font-weight:600;font-size:12px}.detail td:first-child,.detail th:first-child{text-align:left;padding-left:0}
+/* 排行 */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rank h3{font-size:13.5px;margin:0 0 6px}
+.rank ol{margin:0;padding:0;list-style:none}
+.rank li{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+.rank li:first-child{border-top:0}
+.rank li .sp{grid-column:1/-1;display:flex;gap:2px;height:14px;align-items:flex-end}
+.rank li .sp i{flex:1;border-radius:1px;min-height:1px}
+svg{display:block}
+.wt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.wt td,.wt th{padding:6px;text-align:right;border-bottom:1px solid var(--line)} .wt th{color:var(--mute);font-size:11.5px;font-weight:600}
+.wt td:first-child,.wt th:first-child{text-align:left;padding-left:0}
+.note{font-size:12px;color:var(--mute);margin-top:8px;line-height:1.6}
+@media(max-width:560px){table.hm{min-width:0;border-spacing:1px}table.hm td{font-size:10.5px;height:28px;letter-spacing:-.2px}table.hm th{font-size:10.5px;padding:3px 0}table.hm td.k{font-size:11.5px;padding-right:3px}.card:has(#hm){padding:10px 8px}
+  .sum{grid-template-columns:1fr 1fr}.sum .tile:last-child{grid-column:1/-1}.two{grid-template-columns:1fr}.day{grid-template-columns:54px 1fr}.day .pc{grid-column:2;text-align:left}.day .pc b{display:inline;margin-right:6px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ORCL 近 5 天選擇權未平倉變化 <span class="tag">預覽 v2</span></h1>
+  <div class="sub" id="meta">載入中…</div>
+  <div class="demo" id="demo" hidden></div>
+
+  <div class="ctl">
+    <div class="seg" id="segExp"><span class="lab">到期</span></div>
+    <div class="seg" id="segRng" style="flex:0 1 auto"><span class="lab">範圍</span></div>
+  </div>
+
+  <h2>5 天合計</h2>
+  <div class="sum" id="sum"></div>
+  <div class="read" id="read"></div>
+
+  <h2>每日變化 <span class="tag">新 → 舊</span></h2>
+  <div class="days" id="days"></div>
+
+  <h2>履約價 × 日期 熱力圖 <span class="tag">點格子看明細</span></h2>
+  <div class="card">
+    <div class="seg" id="segSide" style="margin-bottom:10px"></div>
+    <div class="hm-wrap"><table class="hm" id="hm"></table></div>
+    <div class="legend" id="hmLegend"></div>
+    <div class="detail" id="detail" hidden></div>
+  </div>
+
+  <h2>5 天累計建倉排行 <span class="tag">小長條＝每日變化</span></h2>
+  <div class="two" id="ranks"></div>
+
+  <h2>每日總增減與股價</h2>
+  <div class="card"><div id="bars"></div></div>
+
+  <h2>Call 牆／Put 牆／Max Pain 位移</h2>
+  <div class="card" style="overflow-x:auto"><table class="wt" id="walls"></table></div>
+
+  <div class="note" style="margin-top:20px">預覽頁，確認設計後整合到桌機版「籌碼面」與手機版「籌碼」分頁。未平倉為交易所每日結算值（Yahoo Finance）；股價為每日收盤。本頁為資訊整理，不構成投資建議。</div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const has = v => v !== null && v !== undefined && !Number.isNaN(v);
+const fx = (v, d = 0) => has(v) ? Number(v).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d}) : "—";
+const sg = (v, d = 0) => has(v) ? (v > 0 ? "+" : "") + fx(v, d) : "—";
+const kk = v => !has(v) ? "—" : Math.abs(v) >= 1e4 ? (v > 0 ? "+" : "") + (v / 1e3).toFixed(0) + "k" : Math.abs(v) >= 1e3 ? (v > 0 ? "+" : "") + (v / 1e3).toFixed(1) + "k" : sg(v);
+const md = s => s ? s.slice(5).replace("-", "/") : "—";
+const WD = d => "日一二三四五六"[new Date(d + "T12:00:00Z").getUTCDay()];
+const kf = k => (+k % 1 ? (+k).toFixed(1) : String(+k));
+const UP = "#ff5a5f", DN = "#2ecc8f", GR = "#6b7a90";
+
+let DATA, SNAPS = [], DEMO = false, ST = {exp: null, rng: 0.3, side: "call", sel: null};
+
+// ---------- 示意資料：本期為今天真實未平倉；股價用真實每日收盤 ----------
+function rng(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+function demoSnaps(chain) {
+  const r = rng(51208), oh = DATA.ohlc || [], N = 6, rows = oh.slice(-N);
+  let snap = {call: {}, put: {}};
+  chain.strikes.forEach((k, i) => { snap.call[k] = [chain.call_oi[i], null, 0]; snap.put[k] = [chain.put_oi[i], null, 0]; });
+  const out = [];
+  for (let d = N - 1; d >= 0; d--) {
+    out.unshift({date: rows[d][0], spot: rows[d][4], exp: {[chain.expiry]: snap}});
+    if (!d) break;
+    const s = rows[d][4], ret = rows[d][4] / rows[d - 1][4] - 1, prev = {call: {}, put: {}};
+    ["call", "put"].forEach(t => Object.keys(snap[t]).forEach(k => {
+      const oi = snap[t][k][0], near = Math.exp(-Math.abs(+k - s) / (s * 0.1));
+      // 下跌日 Put 增加較多、上漲日 Call 增加較多
+      const tilt = (t === "put" ? -ret : ret) * 8, chg = Math.round((r() - 0.42 + tilt) * (oi * 0.06 + 2200 * near));
+      prev[t][k] = [Math.max(0, oi - chg), null, 0];
+    }));
+    snap = prev;
+  }
+  return out;
+}
+
+// ---------- 計算 ----------
+const ser = () => SNAPS.filter(s => s.exp[ST.exp]).map(s => ({date: s.date, spot: s.spot, c: s.exp[ST.exp]})).slice(-6);
+const oi = (c, t, k) => ((c[t][k] || [0])[0]) || 0;
+function tot(c) { let a = 0, b = 0; Object.values(c.call).forEach(v => a += v[0] || 0); Object.values(c.put).forEach(v => b += v[0] || 0); return {ca: a, pu: b, pc: a ? b / a : null}; }
+function walls(c) {
+  const ks = [...new Set([...Object.keys(c.call), ...Object.keys(c.put)])].map(Number).sort((a, b) => a - b);
+  let cw = ks[0], pw = ks[0], mp = ks[0], best = Infinity;
+  ks.forEach(k => { if (oi(c, "call", k) > oi(c, "call", cw)) cw = k; if (oi(c, "put", k) > oi(c, "put", pw)) pw = k;
+    const pay = ks.reduce((s, j) => s + oi(c, "call", j) * Math.max(0, k - j) + oi(c, "put", j) * Math.max(0, j - k), 0); if (pay < best) { best = pay; mp = k; } });
+  return {cw, pw, mp};
+}
+function dayDiff(a, b) {   // b 相對 a，各履約價
+  const out = {call: {}, put: {}};
+  ["call", "put"].forEach(t => new Set([...Object.keys(a.c[t]), ...Object.keys(b.c[t])]).forEach(k => out[t][+k] = oi(b.c, t, k) - oi(a.c, t, k)));
+  return out;
+}
+
+// ---------- 畫面 ----------
+function render() {
+  const S = ser(); if (S.length < 2) { $("#sum").innerHTML = '<div class="mute">快照不足兩天</div>'; return; }
+  const D = S.slice(1).map((s, i) => ({date: s.date, spot: s.spot, prev: S[i].spot, d: dayDiff(S[i], s), t0: tot(S[i].c), t1: tot(s.c)}));
+  const first = S[0], last = S[S.length - 1], T0 = tot(first.c), T1 = tot(last.c), W1 = walls(last.c), W0 = walls(first.c);
+  const sp = last.spot, spChg = (last.spot / first.spot - 1) * 100;
+  $("#meta").textContent = `到期 ${ST.exp}｜${first.date} → ${last.date}（${D.length} 個交易日）｜股價 $${fx(first.spot, 2)} → $${fx(sp, 2)}（${sg(spChg, 1)}%）`;
+
+  // 5 天合計
+  const cd = T1.ca - T0.ca, pd = T1.pu - T0.pu;
+  const tile = (l, v, s, c) => `<div class="tile" style="--c:${c}"><div class="l">${l}</div><div class="v num">${v}</div><div class="s">${s}</div></div>`;
+  $("#sum").innerHTML = tile("Call 未平倉 5 天", `<span class="${cd > 0 ? "up" : "mute"}">${sg(cd)}</span>`, `${fx(T0.ca)} → ${fx(T1.ca)}（${sg(cd / T0.ca * 100, 1)}%）`, UP) +
+    tile("Put 未平倉 5 天", `<span class="${pd > 0 ? "dn" : "mute"}">${sg(pd)}</span>`, `${fx(T0.pu)} → ${fx(T1.pu)}（${sg(pd / T0.pu * 100, 1)}%）`, DN) +
+    tile("Put/Call 比", `${fx(T0.pc, 2)} → ${fx(T1.pc, 2)}`, `Max Pain $${kf(W0.mp)} → $${kf(W1.mp)}`, "var(--neu)");
+
+  // 5 天累計（各履約價）
+  const acc = {call: {}, put: {}};
+  D.forEach(x => ["call", "put"].forEach(t => Object.entries(x.d[t]).forEach(([k, v]) => acc[t][k] = (acc[t][k] || 0) + v)));
+  const topOf = t => Object.entries(acc[t]).map(([k, v]) => ({k: +k, v})).sort((a, b) => b.v - a.v);
+  const ci = topOf("call"), pi = topOf("put");
+  const upDays = D.filter(x => x.spot > x.prev).length, putDays = D.filter(x => (x.t1.pu - x.t0.pu) > (x.t1.ca - x.t0.ca)).length;
+  $("#read").innerHTML = `<b>重點</b><ul>
+    <li>5 天內股價 ${sg(spChg, 1)}%，其中 ${upDays} 天上漲、${D.length - upDays} 天下跌；有 <b>${putDays}</b> 天 Put 增加多於 Call。</li>
+    <li>Call 新增最多：<span class="up">$${kf(ci[0].k)}（${sg(ci[0].v)} 口）</span>、$${kf(ci[1].k)}（${sg(ci[1].v)}）；Put 新增最多：<span class="dn">$${kf(pi[0].k)}（${sg(pi[0].v)} 口）</span>、$${kf(pi[1].k)}（${sg(pi[1].v)}）。</li>
+    <li>${pd > cd * 1.3 ? "Put 累積明顯多於 Call，避險或看空部位持續增加" : cd > pd * 1.3 ? "Call 累積多於 Put，看多或賣 Call 部位增加" : "Call 與 Put 增加幅度相近"}；Put 牆 ${W0.pw === W1.pw ? `維持在 $${kf(W1.pw)}` : `由 $${kf(W0.pw)} 移到 $${kf(W1.pw)}`}，Call 牆 ${W0.cw === W1.cw ? `維持在 $${kf(W1.cw)}` : `由 $${kf(W0.cw)} 移到 $${kf(W1.cw)}`}。</li></ul>`;
+
+  // 每日列表（新到舊）
+  const mxDay = Math.max(1, ...D.map(x => Math.max(Math.abs(x.t1.ca - x.t0.ca), Math.abs(x.t1.pu - x.t0.pu))));
+  const hb = (lab, v, col) => { const w = Math.abs(v) / mxDay * 50; return `<div class="hb"><span class="lb">${lab}</span><span class="tr"><i class="z"></i><i style="left:${v >= 0 ? 50 : 50 - w}%;width:${w}%;background:${v > 0 ? col : GR}"></i></span><span class="vv ${v > 0 ? (col === UP ? "up" : "dn") : "mute"}">${sg(v)}</span></div>`; };
+  $("#days").innerHTML = D.slice().reverse().map(x => {
+    const c = x.t1.ca - x.t0.ca, p = x.t1.pu - x.t0.pu, r = (x.spot / x.prev - 1) * 100;
+    const bestC = Object.entries(x.d.call).sort((a, b) => b[1] - a[1])[0], bestP = Object.entries(x.d.put).sort((a, b) => b[1] - a[1])[0];
+    return `<div class="day"><div class="d">${md(x.date)}<small class="${r > 0 ? "up" : r < 0 ? "dn" : "mute"}">週${WD(x.date)} ${sg(r, 1)}%</small></div>
+      <div class="bars">${hb("Call", c, UP)}${hb("Put", p, DN)}</div>
+      <div class="pc">P/C <b>${fx(x.t1.pc, 2)}</b></div>
+      <div class="top">最大新增：${bestC[1] > 0 ? `<span class="up">$${kf(bestC[0])} Call ${sg(bestC[1])}</span>` : '<span class="mute">Call 無新增</span>'}｜${bestP[1] > 0 ? `<span class="dn">$${kf(bestP[0])} Put ${sg(bestP[1])}</span>` : '<span class="mute">Put 無新增</span>'}</div></div>`;
+  }).join("");
+
+  // 熱力圖
+  $("#segSide").innerHTML = [["call", "Call"], ["put", "Put"], ["net", "Call − Put"]].map(([v, l]) => `<button data-v="${v}" class="${ST.side === v ? "on" : ""}">${l}</button>`).join("");
+  const val = (x, k) => ST.side === "net" ? (x.d.call[k] || 0) - (x.d.put[k] || 0) : (x.d[ST.side][k] || 0);
+  const accV = k => ST.side === "net" ? (acc.call[k] || 0) - (acc.put[k] || 0) : (acc[ST.side][k] || 0);
+  const ks = [...new Set([...Object.keys(acc.call), ...Object.keys(acc.put)].map(Number))].filter(k => Math.abs(k / sp - 1) <= ST.rng).sort((a, b) => b - a);
+  const mx = Math.max(1, ...ks.flatMap(k => D.map(x => Math.abs(val(x, k)))));
+  const posCol = ST.side === "put" ? "46,204,143" : "255,90,95", negCol = ST.side === "net" ? "46,204,143" : "107,122,144";
+  const cell = v => { const a = Math.min(1, Math.abs(v) / mx), bg = v === 0 ? "transparent" : `rgba(${v > 0 ? posCol : negCol},${(0.12 + a * 0.78).toFixed(2)})`;
+    return `background:${bg};color:${a > 0.55 ? "#0d1117" : v > 0 ? (ST.side === "put" ? DN : UP) : v < 0 ? (ST.side === "net" ? DN : "#93a1b3") : "#4a5568"}`; };
+  const near = ks.reduce((b, k) => Math.abs(k - sp) < Math.abs(b - sp) ? k : b, ks[0]);
+  $("#hm").innerHTML = `<thead><tr><th></th>${D.map(x => `<th>${md(x.date)}<small>週${WD(x.date)}</small></th>`).join("")}<th>5 天<small>合計</small></th></tr></thead><tbody>${ks.map(k => {
+    const tags = [k === W1.cw ? '<small class="up">Call牆</small>' : "", k === W1.pw ? '<small class="dn">Put牆</small>' : "", k === W1.mp ? '<small class="warn">MaxPain</small>' : "", k === near ? '<small class="acc">現價</small>' : ""].join("");
+    return `<tr class="${k === near ? "spot" : ""}"><td class="k num">${kf(k)}${tags}</td>${D.map((x, i) => { const v = val(x, k); return `<td data-k="${k}" data-i="${i}" style="${cell(v)}" class="${ST.sel && ST.sel.k === k && ST.sel.i === i ? "sel" : ""}">${v ? kk(v) : "·"}</td>`; }).join("")}
+      <td class="tot" data-k="${k}" data-i="all" style="${cell(accV(k) / Math.max(1, D.length) * 1.6)}">${accV(k) ? kk(accV(k)) : "·"}</td></tr>`; }).join("")}</tbody>`;
+  $("#hmLegend").innerHTML = ST.side === "net"
+    ? `<span>Call 增加多<span class="grad" style="background:linear-gradient(90deg,rgba(255,90,95,.15),rgba(255,90,95,.9))"></span></span><span>Put 增加多<span class="grad" style="background:linear-gradient(90deg,rgba(46,204,143,.15),rgba(46,204,143,.9))"></span></span>`
+    : `<span>增加<span class="grad" style="background:linear-gradient(90deg,rgba(${posCol},.15),rgba(${posCol},.9))"></span></span><span>減少<span class="grad" style="background:linear-gradient(90deg,rgba(107,122,144,.15),rgba(107,122,144,.9))"></span></span><span>範圍：現價 ±${ST.rng * 100}%</span>`;
+  if (ST.sel) detail(S, ST.sel.k);
+
+  // 5 天累計排行（附每日小長條）
+  const spark = (t, k) => { const vs = D.map(x => x.d[t][k] || 0), m = Math.max(1, ...vs.map(Math.abs));
+    return `<span class="sp">${vs.map(v => `<i style="height:${Math.max(8, Math.abs(v) / m * 100)}%;background:${v > 0 ? (t === "call" ? UP : DN) : GR}" title="${sg(v)}"></i>`).join("")}</span>`; };
+  const li = (t, r) => `<li><span>$${kf(r.k)} ${t === "call" ? '<span class="up">Call</span>' : '<span class="dn">Put</span>'}</span><b class="num ${r.v > 0 ? (t === "call" ? "up" : "dn") : "mute"}">${sg(r.v)} 口</b>${spark(t, r.k)}</li>`;
+  $("#ranks").innerHTML = `<div class="card rank"><h3 class="up">Call 5 天增加最多</h3><ol>${ci.slice(0, 5).map(r => li("call", r)).join("")}</ol></div>
+    <div class="card rank"><h3 class="dn">Put 5 天增加最多</h3><ol>${pi.slice(0, 5).map(r => li("put", r)).join("")}</ol></div>`;
+
+  bars(D); wallTable(S);
+}
+
+function detail(S, k) {
+  const el = $("#detail"); el.hidden = false;
+  el.innerHTML = `<b>$${kf(k)} 近 5 天每日未平倉</b><table><thead><tr><th>日期</th><th>股價</th><th>Call</th><th>Put</th></tr></thead><tbody>${S.map((s, i) => {
+    const c = oi(s.c, "call", k), p = oi(s.c, "put", k), pc = i ? oi(S[i - 1].c, "call", k) : null, pp = i ? oi(S[i - 1].c, "put", k) : null;
+    return `<tr><td>${md(s.date)}</td><td>${fx(s.spot, 2)}</td><td>${fx(c)} <span class="${pc == null || c - pc <= 0 ? "mute" : "up"}">${pc == null ? "" : sg(c - pc)}</span></td><td>${fx(p)} <span class="${pp == null || p - pp <= 0 ? "mute" : "dn"}">${pp == null ? "" : sg(p - pp)}</span></td></tr>`; }).join("")}</tbody></table>`;
+}
+
+function bars(D) {
+  const el = $("#bars"), W = Math.max(240, el.clientWidth || 600), H = 230, L = 46, R = 46, T = 16, B = 34, pH = H - T - B, n = D.length;
+  const vals = D.flatMap(x => [x.t1.ca - x.t0.ca, x.t1.pu - x.t0.pu]), m = Math.max(1, ...vals.map(Math.abs)) * 1.1;
+  const sps = D.map(x => x.spot), smx = Math.max(...sps), smn = Math.min(...sps), sp = (smx - smn) * 0.15 || 1;
+  const gw = (W - L - R) / n, bw = Math.min(26, gw * 0.3), mid = T + pH / 2, y = v => mid - v / m * (pH / 2), ys = v => T + (smx + sp - v) / (smx - smn + 2 * sp) * pH;
+  let g = `<line x1="${L}" x2="${W - R}" y1="${mid}" y2="${mid}" stroke="#4a5568"/>`;
+  [m / 1.1, -m / 1.1].forEach(v => g += `<text x="${L - 6}" y="${y(v) + 4}" fill="#93a1b3" font-size="10.5" text-anchor="end">${kk(Math.round(v))}</text>`);
+  D.forEach((x, i) => { const cx = L + gw * (i + 0.5), c = x.t1.ca - x.t0.ca, p = x.t1.pu - x.t0.pu;
+    const r = (v, off, col) => `<rect x="${cx + off}" y="${Math.min(y(v), mid)}" width="${bw}" height="${Math.max(1, Math.abs(y(v) - mid))}" rx="2" fill="${v > 0 ? col : GR}"/>`;
+    g += r(c, -bw - 2, UP) + r(p, 2, DN);
+    g += `<text x="${cx}" y="${H - 18}" fill="#93a1b3" font-size="11" text-anchor="middle">${md(x.date)}</text><text x="${cx}" y="${H - 5}" fill="${x.spot >= x.prev ? UP : DN}" font-size="10.5" text-anchor="middle">${sg((x.spot / x.prev - 1) * 100, 1)}%</text>`; });
+  const pts = D.map((x, i) => `${L + gw * (i + 0.5)},${ys(x.spot)}`).join(" ");
+  g += `<polyline points="${pts}" fill="none" stroke="#58a6ff" stroke-width="2"/>` + D.map((x, i) => `<circle cx="${L + gw * (i + 0.5)}" cy="${ys(x.spot)}" r="3.5" fill="#58a6ff"/>`).join("");
+  [smx, smn].forEach(v => g += `<text x="${W - R + 6}" y="${ys(v) + 4}" fill="#58a6ff" font-size="10.5">${fx(v, 1)}</text>`);
+  el.innerHTML = `<div class="legend" style="margin:0 0 6px"><span><i style="background:${UP}"></i>Call 增減</span><span><i style="background:${DN}"></i>Put 增減</span><span><i style="background:${GR}"></i>減少</span><span><i style="background:#58a6ff;height:3px"></i>股價（右軸）</span></div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+
+function wallTable(S) {
+  const rows = S.map(s => ({date: s.date, spot: s.spot, ...walls(s.c), ...tot(s.c)}));
+  const ar = (a, b) => a == null || a === b ? "" : b > a ? ' <span class="up">▲</span>' : ' <span class="dn">▼</span>';
+  $("#walls").innerHTML = `<thead><tr><th>日期</th><th>股價</th><th>Call 牆</th><th>Put 牆</th><th>Max Pain</th><th>P/C</th></tr></thead><tbody>${rows.map((r, i) => { const p = rows[i - 1] || {};
+    return `<tr><td>${md(r.date)}</td><td>${fx(r.spot, 2)}</td><td class="up">$${kf(r.cw)}${ar(p.cw, r.cw)}</td><td class="dn">$${kf(r.pw)}${ar(p.pw, r.pw)}</td><td class="warn">$${kf(r.mp)}${ar(p.mp, r.mp)}</td><td>${fx(r.pc, 2)}</td></tr>`; }).reverse().join("")}</tbody>`;
+}
+
+function controls() {
+  const exps = [...new Set(SNAPS.flatMap(s => Object.keys(s.exp)))].sort(), main = (DATA.options.chain || {}).expiry;
+  ST.exp = ST.exp || (exps.includes(main) ? main : exps[0]);
+  $("#segExp").innerHTML = '<span class="lab">到期</span>' + exps.slice(0, 6).map(e => `<button data-v="${e}" class="${e === ST.exp ? "on" : ""}">${md(e)}${e === main ? " ★" : ""}</button>`).join("");
+  $("#segRng").innerHTML = '<span class="lab">範圍</span>' + [[0.15, "±15%"], [0.3, "±30%"], [0.5, "±50%"]].map(([v, l]) => `<button data-v="${v}" class="${ST.rng === v ? "on" : ""}">${l}</button>`).join("");
+}
+$("#segExp").onclick = e => { const b = e.target.closest("button"); if (!b) return; ST.exp = b.dataset.v; ST.sel = null; controls(); render(); };
+$("#segRng").onclick = e => { const b = e.target.closest("button"); if (!b) return; ST.rng = +b.dataset.v; controls(); render(); };
+$("#segSide").onclick = e => { const b = e.target.closest("button"); if (!b) return; ST.side = b.dataset.v; render(); };
+$("#hm").onclick = e => { const td = e.target.closest("td[data-k]"); if (!td) return; ST.sel = {k: +td.dataset.k, i: td.dataset.i === "all" ? "all" : +td.dataset.i}; render(); $("#detail").scrollIntoView({block: "nearest", behavior: "smooth"}); };
+addEventListener("resize", () => { clearTimeout(window._t); window._t = setTimeout(() => SNAPS.length && render(), 150); });
+
+(async () => {
+  DATA = await (await fetch("../data/data.json?t=" + Date.now(), {cache: "no-store"})).json();
+  let hist = null;
+  try { hist = await (await fetch("../data/oi_history.json?t=" + Date.now(), {cache: "no-store"})).json(); } catch (e) {}
+  const real = hist && hist.snapshots ? Object.entries(hist.snapshots).sort().map(([d, s]) => ({date: d, spot: s.spot, exp: s.expiries})) : [];
+  if (real.length >= 6) SNAPS = real;
+  else {
+    DEMO = true; SNAPS = demoSnaps(DATA.options.chain);
+    $("#demo").hidden = false;
+    $("#demo").innerHTML = `⚠ <b>示意資料</b>：各履約價未平倉的歷史無法從免費來源回補，已從 ${real.length ? md(real[0].date) : "今天"} 開始每天自動存檔（目前 ${real.length} 天）。本頁<b>股價為真實每日收盤</b>、最新一天的未平倉為真實數字，<b>前 5 天的未平倉增減為模擬</b>，僅用來呈現版面；累積滿 6 天（可算出 5 天變化）後會自動改用真實資料。`;
+  }
+  controls(); render();
+})();
+</script>
+</body>
+</html>
