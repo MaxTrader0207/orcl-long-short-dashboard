@@ -50,9 +50,10 @@
       const step = (W - L - RT) / N, bw = Math.max(1, Math.min(14, step * 0.72));
       const x = i => L + step * (i + 0.5), y = v => T + (hi - v) * pH / (hi - lo), yv = v => vTop + volH - (v / (vmax || 1)) * volH;
       let g = "";
-      const tk = nice(lo, hi, 5);
+      const tk = nice(lo, hi, 5), lcY = Math.min(Math.max(y(R[N - 1][4]), T + 8), T + pH - 8);
       for (let v = Math.ceil(lo / tk) * tk; v <= hi; v += tk)
-        g += `<line x1="${L}" x2="${W - RT}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#2a3443"/><text x="${W - RT + 5}" y="${(y(v) + 4).toFixed(1)}" fill="#93a1b3" font-size="11">${tk < 1 ? v.toFixed(1) : Math.round(v)}</text>`;
+        g += `<line x1="${L}" x2="${W - RT}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#2a3443"/>` +
+          (Math.abs(y(v) - lcY) < 14 ? "" : `<text x="${W - RT + 5}" y="${(y(v) + 4).toFixed(1)}" fill="#93a1b3" font-size="11">${tk < 1 ? v.toFixed(1) : Math.round(v)}</text>`);
       g += `<line x1="${L}" x2="${W - RT}" y1="${vTop + volH}" y2="${vTop + volH}" stroke="#2a3443"/>`;
       // 日期刻度：以月份切換處標示（區間短則以週）
       const lab = [], minGap = 62;
