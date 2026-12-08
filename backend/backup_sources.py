@@ -1,8 +1,8 @@
 """備援行情來源與交易日判斷。
 
-yfinance（Yahoo）偶爾會缺最新一日收盤，這裡提供兩個備援：
-1. Stooq 日線 CSV
-2. Nasdaq 歷史行情 API
+yfinance（Yahoo）偶爾會缺最新一日收盤，這裡提供兩個備援（依序嘗試）：
+1. Nasdaq 歷史行情 API（2026/12 實測可用，含 ETF）
+2. Stooq 日線 CSV（2026/12 實測從 GitHub Actions 取得的是網頁而非 CSV，保留作最後手段）
 兩者都只用來「補上 Yahoo 沒有的較新交易日」，不覆蓋 Yahoo 已有的資料。
 """
 from __future__ import annotations
@@ -100,7 +100,7 @@ def nasdaq_daily(ticker: str, assetclass: str = "stocks") -> list:
 def backup_daily(ticker: str) -> tuple[list, str]:
     """依序嘗試備援來源，回傳 (rows, 來源名稱)。全部失敗則拋出例外。"""
     errs = []
-    for name, fn in (("Stooq", stooq_daily), ("Nasdaq", nasdaq_daily)):
+    for name, fn in (("Nasdaq", nasdaq_daily), ("Stooq", stooq_daily)):
         try:
             return fn(ticker), name
         except Exception as e:  # noqa: BLE001
