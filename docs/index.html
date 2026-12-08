@@ -165,7 +165,7 @@ function render(d) {
   const days = ne2 ? Math.ceil((new Date(ne2.date + "T21:00:00Z") - Date.now()) / 864e5) : null;
   h += `<h2 style="margin-top:0">近期焦點與結論 <span class="tag g">人工維護 ${esc(m.asof || "")}</span></h2>
   <div class="top">
-    <div class="card"><h3>結論</h3><ol class="concl">${(m.conclusion || []).map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>
+    <div class="card"><h3>結論</h3><ol class="concl">${(m.conclusion || []).map(x => `<li>${x.includes("：") ? `<b>${esc(x.split("：")[0])}</b>：${esc(x.slice(x.indexOf("：") + 1))}` : esc(x)}</li>`).join("")}</ol></div>
     <div class="card"><h3>近期焦點</h3>
       ${ne2 && days >= 0 ? `<div class="next" style="margin:0 0 8px">下一個催化劑：${esc(md(ne2.date))} ${esc(ne2.text)}（${days === 0 ? "今天" : "還有 " + days + " 天"}）</div>` : ""}
       <ul class="tl">${(m.focus || []).map(f => `<li><span class="d">${esc(f.date)}</span><span><span class="tag ${tagc(f.tag)}">${esc(f.tag)}</span> ${esc(f.text)}</span></li>`).join("")}</ul></div>

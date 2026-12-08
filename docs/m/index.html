@@ -203,7 +203,7 @@ function pageOverview(d) {
   let h = "";
   if (d.errors && d.errors.length) h += `<div class="err">⚠ 本次更新有 ${d.errors.length} 項抓取失敗，已沿用舊值</div>`;
   if (ne && days >= 0) h += `<div class="next"><div class="dd num">${days}<small>天</small></div><div class="tx"><b>下一個催化劑｜${esc(md(ne.date))}</b>${esc(ne.text)}</div></div>`;
-  h += `<h2>結論 <span class="tag g">人工 ${esc(md(m.asof))}</span></h2><div class="card"><ol class="concl">${(m.conclusion || []).map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>
+  h += `<h2>結論 <span class="tag g">人工 ${esc(md(m.asof))}</span></h2><div class="card"><ol class="concl">${(m.conclusion || []).map(x => `<li>${x.includes("：") ? `<b>${esc(x.split("：")[0])}</b>：${esc(x.slice(x.indexOf("：") + 1))}` : esc(x)}</li>`).join("")}</ol></div>
   <h2>關鍵訊號</h2><div class="chips">
     ${chip("價格位置", `距低點 ${pct(fromLo, 1)}`, `52 週 ${fx(q.low52)}–${fx(q.high52)}｜距高點 ${pct(fromHi, 1)}`, "var(--short)")}
     ${chip("分析師目標", `隱含 ${pct(upside, 0)}`, `均價 ${usd(a.target_mean)}｜${has(a.count) ? fx(a.count, 0) + " 家" : ""}`, "var(--long)")}
