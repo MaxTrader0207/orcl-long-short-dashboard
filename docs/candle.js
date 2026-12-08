@@ -1,10 +1,10 @@
-/* 日 K 線（蠟燭圖）元件：台灣慣例紅漲綠跌，含 MA20／MA60 與成交量，桌機版與手機版共用。
+/* 日 K 線（蠟燭圖）元件：台灣慣例紅漲綠跌，含 MA10／MA30／MA100 與成交量，桌機版與手機版共用。
  * 用法：Candle.mount(容器, rows, {height, def})
  *   rows：[[日期, 開, 高, 低, 收, 量], ...]（由舊到新）
  *   def：預設區間索引（0=1 年、1=6 月、2=3 月、3=1 月）
  */
 (function () {
-  const UP = "#ff5a5f", DN = "#2ecc8f", FLAT = "#93a1b3", MA = [[20, "#58a6ff"], [60, "#f0b429"]];
+  const UP = "#ff5a5f", DN = "#2ecc8f", FLAT = "#93a1b3", MA = [[10, "#58a6ff"], [30, "#b083f0"], [100, "#f0b429"]];
   const RANGES = [["1 年", 0], ["6 月", 126], ["3 月", 63], ["1 月", 21]];
   const f2 = v => v == null ? "—" : Number(v).toFixed(2);
   const fv = v => v == null ? "—" : v >= 1e8 ? (v / 1e8).toFixed(2) + " 億" : v >= 1e4 ? Math.round(v / 1e4).toLocaleString() + " 萬" : String(v);
