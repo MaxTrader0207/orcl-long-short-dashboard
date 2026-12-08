@@ -91,6 +91,7 @@ footer ul{padding-left:18px;margin:0}
   .rt td br{display:none}.rt td .tag{margin:0 0 0 6px}
   .summary{grid-template-columns:1fr}.px{text-align:left}.px .big{font-size:28px}h1{font-size:19px}}
 </style>
+<script src="candle.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -114,27 +115,6 @@ const ul = a => "<ul>" + (a || []).map(x => `<li>${esc(x)}</li>`).join("") + "</
 const kv = rows => '<dl class="kv">' + rows.map(r => `<dt>${esc(r[0])}</dt><dd>${r[2] ? r[1] : esc(r[1])}</dd>`).join("") + "</dl>";
 
 // ---------- 區塊 ----------
-function chart(h) {
-  if (!h || h.length < 2) return '<div class="mute">尚無歷史資料</div>';
-  const W = 900, H = 260, L = 48, R = 60, T = 18, B = 30;
-  const vals = h.map(p => p[1]), lo = Math.min(...vals), hi = Math.max(...vals);
-  const step = (hi - lo) > 40 ? 10 : (hi - lo) > 15 ? 5 : 2;
-  const min = Math.floor(lo / step) * step - step, max = Math.ceil(hi / step) * step + step;
-  const x = i => L + i * (W - L - R) / (h.length - 1), y = v => T + (max - v) * (H - T - B) / (max - min);
-  let s = "";
-  for (let g = min; g <= max; g += step) s += `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}" stroke="#2a3443"/><text x="${L - 8}" y="${y(g) + 4}" fill="#8b98a9" font-size="11" text-anchor="end">${g}</text>`;
-  const pts = h.map((p, i) => x(i) + "," + y(p[1])).join(" ");
-  s += `<polygon points="${L},${H - B} ${pts} ${W - R},${H - B}" fill="rgba(88,166,255,.10)"/><polyline points="${pts}" fill="none" stroke="#58a6ff" stroke-width="2"/>`;
-  const every = Math.ceil(h.length / 7), last = h.length - 1, iHi = vals.indexOf(hi);
-  h.forEach((p, i) => {
-    if (i % every === 0 && last - i >= every / 2 || i === last) s += `<text x="${x(i)}" y="${H - 10}" fill="#8b98a9" font-size="11" text-anchor="middle">${md(p[0])}</text>`;
-    s += `<circle cx="${x(i)}" cy="${y(p[1])}" r="3" fill="#58a6ff"><title>${md(p[0])}　$${fx(p[1])}</title></circle>`;
-  });
-  if (iHi !== last) s += `<text x="${x(iHi)}" y="${y(hi) - 8}" fill="#e6edf3" font-size="12" text-anchor="middle">高 ${fx(hi)}</text>`;
-  s += `<circle cx="${x(last)}" cy="${y(vals[last])}" r="5" fill="#f0b429"/><text x="${x(last) + 8}" y="${y(vals[last]) + 4}" fill="#f0b429" font-size="12" font-weight="700">${fx(vals[last])}</text>`;
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="ORCL 近期收盤價折線圖">${s}</svg>`;
-}
-
 function instTable(list, extra, side) {
   const t = side === "long" ? "l" : "s";
   const td = (l, v, c = "num") => `<td class="${c}" data-l="${l}"><span>${v}</span></td>`;
@@ -227,7 +207,8 @@ function render(d) {
   <h2 class="l">做多標的明細</h2>${instTable(longs, ne.long, "long")}
   <h2 class="s">做空標的明細</h2>${instTable(shorts, ne.short, "short")}`;
 
-  h += `<h2>近期收盤走勢</h2><div class="card">${chart(d.history)}</div>`;
+  const kRows = (d.ohlc && d.ohlc.length) ? d.ohlc : Candle.fromCloses(d.history);
+  h += `<h2>近 1 年日 K 線 <span class="tag g">紅漲綠跌</span>${d.ohlc && d.ohlc.length ? "" : ' <span class="tag n">K 線資料待下次更新，暫以收盤價繪製</span>'}</h2><div class="card"><div id="kline"></div></div>`;
   if ((m.unconfirmed || []).length) h += `<h2 class="n">收益型／尚未確認上市</h2><div class="tblwrap"><table style="min-width:520px"><thead><tr><th>代號</th><th>名稱</th><th>狀態</th><th>說明</th></tr></thead><tbody>${m.unconfirmed.map(u => `<tr><td class="tk">${esc(u.ticker)}</td><td>${esc(u.name)}</td><td><span class="tag n">未確認</span></td><td>${esc(u.note)}</td></tr>`).join("")}</tbody></table></div>`;
 
   h += `<h2>基本面 <span class="tag g">人工維護 ${esc(m.asof || "")}</span></h2><div class="grid c2">${(m.cards || []).map(c => `<div class="card"><h3>${esc(c.title)}</h3>${c.rows ? kv(c.rows) : ul(c.list)}</div>`).join("")}</div>`;
@@ -267,6 +248,7 @@ function render(d) {
   </ul></footer>`;
   document.getElementById("app").innerHTML = h;
   document.getElementById("app").hidden = false;
+  Candle.mount(document.getElementById("kline"), kRows, {height: 380, def: 0});
   document.getElementById("loading").hidden = true;
 }
 

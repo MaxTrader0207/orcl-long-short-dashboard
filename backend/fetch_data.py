@@ -104,6 +104,9 @@ def fetch_underlying(yf) -> dict:
         "ytd_pct": ((last / num(before.iloc[-1]) - 1) * 100) if len(before) else None,
     }
     res["history"] = [[d.strftime("%Y-%m-%d"), round(float(c), 2)] for d, c in closes.tail(HISTORY_DAYS).items()]
+    ohlc = hist[["Open", "High", "Low", "Close", "Volume"]].dropna()
+    res["ohlc"] = [[d.strftime("%Y-%m-%d"), round(float(r.Open), 2), round(float(r.High), 2), round(float(r.Low), 2),
+                    round(float(r.Close), 2), int(r.Volume)] for d, r in ohlc.iterrows()]
 
     res["analyst"] = {
         "target_mean": num(info.get("targetMeanPrice")),
@@ -212,6 +215,7 @@ def build(market: dict, old: dict, errors: list, source: str) -> dict:
     for key in ("quote", "analyst", "ownership", "short", "options"):
         data[key] = keep(market.get(key, {}), old.get(key, {}))
     data["history"] = market.get("history") or old.get("history", [])
+    data["ohlc"] = market.get("ohlc") or old.get("ohlc", [])
     return data
 
 

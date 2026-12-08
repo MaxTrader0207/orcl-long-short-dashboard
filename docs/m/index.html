@@ -136,6 +136,7 @@ nav.tb button.on[data-p=ov],nav.tb button.on[data-p=fu],nav.tb button.on[data-p=
 .toast.on{opacity:1}
 @media(min-width:700px){main,.hd .in{max-width:640px;margin:0 auto}}
 </style>
+<script src="../candle.js"></script>
 </head>
 <body>
 <header class="hd" id="hd"><div class="in">
@@ -185,49 +186,7 @@ const ul = a => '<ul class="pl">' + (a || []).map(x => `<li>${esc(x)}</li>`).joi
 const toast = t => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 1600); };
 
 let D = null;
-const UI = {long: {f: "all", s: "vol"}, short: {f: "all", s: "vol"}, range: 0};
-
-// ---------- 走勢圖（可觸控查價） ----------
-function chartHTML(h) {
-  if (!h || h.length < 2) return '<div class="empty">尚無歷史資料</div>';
-  const W = 360, H = 200, L = 34, R = 10, T = 26, B = 22;
-  const v = h.map(p => p[1]), lo = Math.min(...v), hi = Math.max(...v);
-  const st = (hi - lo) > 40 ? 10 : (hi - lo) > 15 ? 5 : 2;
-  const min = Math.floor(lo / st) * st, max = Math.ceil(hi / st) * st;
-  const x = i => L + i * (W - L - R) / (h.length - 1), y = n => T + (max - n) * (H - T - B) / (max - min || 1);
-  let s = "";
-  for (let g = min; g <= max; g += st) s += `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}" stroke="#2a3443"/><text x="${L - 5}" y="${y(g) + 4}" fill="#93a1b3" font-size="10" text-anchor="end">${g}</text>`;
-  const pts = h.map((p, i) => x(i) + "," + y(p[1])).join(" ");
-  const up = v[v.length - 1] >= v[0], col = up ? "#ff5a5f" : "#2ecc8f";
-  s += `<polygon points="${L},${H - B} ${pts} ${W - R},${H - B}" fill="${col}" opacity=".1"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
-  [0, Math.floor((h.length - 1) / 2), h.length - 1].forEach((i, k) => s += `<text x="${x(i)}" y="${H - 6}" fill="#93a1b3" font-size="10" text-anchor="${["start", "middle", "end"][k]}">${md(h[i][0])}</text>`);
-  s += `<line id="cx" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="#93a1b3" stroke-dasharray="3 3" opacity="0"/><circle id="cd" r="4" fill="${col}" opacity="0"/>`;
-  return `<div class="chart" id="chart" data-w="${W}" data-l="${L}" data-r="${R}"><div class="tip" id="tip"></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="ORCL 收盤價走勢">${s}</svg></div>`;
-}
-function bindChart(h) {
-  const el = $("#chart"); if (!el) return;
-  const W = +el.dataset.w, L = +el.dataset.l, R = +el.dataset.r, svg = el.querySelector("svg");
-  const v = h.map(p => p[1]), lo = Math.min(...v), hi = Math.max(...v);
-  const st = (hi - lo) > 40 ? 10 : (hi - lo) > 15 ? 5 : 2, min = Math.floor(lo / st) * st, max = Math.ceil(hi / st) * st;
-  const yy = n => 26 + (max - n) * (200 - 26 - 22) / (max - min || 1);
-  const show = e => {
-    const r = svg.getBoundingClientRect(), px = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
-    const vx = px / r.width * W, i = Math.max(0, Math.min(h.length - 1, Math.round((vx - L) / (W - L - R) * (h.length - 1))));
-    const xx = L + i * (W - L - R) / (h.length - 1), chg = i ? (h[i][1] / h[i - 1][1] - 1) * 100 : null;
-    $("#cx").setAttribute("x1", xx); $("#cx").setAttribute("x2", xx); $("#cx").setAttribute("opacity", 1);
-    $("#cd").setAttribute("cx", xx); $("#cd").setAttribute("cy", yy(h[i][1])); $("#cd").setAttribute("opacity", 1);
-    const tip = $("#tip"); tip.style.display = "block";
-    tip.innerHTML = `${md(h[i][0])}　<b>${usd(h[i][1])}</b> <span class="${cls(chg)}">${pct(chg)}</span>`;
-    const left = xx / W * r.width, half = tip.offsetWidth / 2;
-    tip.style.left = Math.max(half, Math.min(r.width - half, left)) + "px";
-  };
-  const hide = () => { $("#tip").style.display = "none"; $("#cx").setAttribute("opacity", 0); $("#cd").setAttribute("opacity", 0); };
-  let tm; const later = () => { clearTimeout(tm); tm = setTimeout(hide, 2500); };
-  el.addEventListener("pointerdown", e => { clearTimeout(tm); show(e); }); el.addEventListener("pointermove", e => { if (e.pointerType !== "touch" || e.buttons) show(e); });
-  el.addEventListener("touchmove", show, {passive: true});
-  el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hide(); });
-  el.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") later(); });
-}
+const UI = {long: {f: "all", s: "vol"}, short: {f: "all", s: "vol"}};
 
 // ---------- 分頁：總覽 ----------
 function pageOverview(d) {
@@ -239,7 +198,7 @@ function pageOverview(d) {
   const volx = has(q.volume) && q.avg_volume ? q.volume / q.avg_volume : null;
   const tagc = t => t === "利多" ? "l" : t === "利空" ? "s" : "n";
   const chip = (lab, val, sub, c) => `<div class="chip" style="--c:${c}"><div class="lab">${lab}</div><div class="val num">${val}</div><div class="sub">${sub}</div></div>`;
-  const hist = d.history || [], rng = [hist.length, 10, 5][UI.range] || hist.length, hs = hist.slice(-rng);
+  const kRows = (d.ohlc && d.ohlc.length) ? d.ohlc : Candle.fromCloses(d.history);
   const th = m.thesis || {};
   let h = "";
   if (d.errors && d.errors.length) h += `<div class="err">⚠ 本次更新有 ${d.errors.length} 項抓取失敗，已沿用舊值</div>`;
@@ -254,9 +213,8 @@ function pageOverview(d) {
     ${chip("成交量", has(q.volume) ? fx(q.volume / 1e6, 1) + "M" : "—", has(volx) ? `均量 ${fx(volx, 1)} 倍` : "", "#5b6677")}
   </div>
   <h2>近期焦點</h2><div class="card"><ul class="tl">${(m.focus || []).map(f => `<li><span class="d">${esc(f.date)}</span><span class="tag ${tagc(f.tag)}">${esc(f.tag)}</span><div>${esc(f.text)}</div></li>`).join("")}</ul></div>
-  <h2>收盤走勢</h2><div class="card">
-    <div class="seg" id="rg">${["全部", "10 日", "5 日"].map((t, i) => `<button data-r="${i}" class="${UI.range === i ? "on" : ""}">${t}</button>`).join("")}</div>
-    ${chartHTML(hs)}<div class="mute" style="font-size:12px;margin-top:6px">在圖上按住滑動可查看每日收盤</div></div>
+  <h2>日 K 線 <span class="tag g">紅漲綠跌</span></h2><div class="card" style="padding:12px 10px">
+    <div id="kline"></div><div class="mute" style="font-size:12px;margin-top:6px">在圖上按住左右滑動，可查看每日開高低收與成交量${d.ohlc && d.ohlc.length ? "" : "（K 線資料待下次更新，暫以收盤價繪製）"}</div></div>
   <h2>估值</h2><div class="card">${kv([
     ["市值", big(q.market_cap)], ["本益比（TTM）", has(q.pe) ? fx(q.pe, 1) + "x" : "—"], ["EPS（TTM）", fx(q.eps)],
     ["股價營收比", fx(q.ps)], ["殖利率", has(q.div_yield) ? fx(q.div_yield) + "%" : "—"],
@@ -266,8 +224,7 @@ function pageOverview(d) {
   <div class="side s"><h3>▼ 空方</h3>${ul(th.short)}</div>
   ${foot(d)}`;
   $("#p-ov").innerHTML = h;
-  bindChart(hs);
-  $("#rg").onclick = e => { const b = e.target.closest("button"); if (!b) return; UI.range = +b.dataset.r; pageOverview(D); };
+  Candle.mount($("#kline"), kRows, {height: 300, def: 2});
 }
 
 // ---------- 分頁：做多／做空 ----------
@@ -370,7 +327,7 @@ addEventListener("popstate", () => go(location.hash.slice(1), false));
 let sx = 0, sy = 0, st0 = 0;
 document.querySelector("main").addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st0 = Date.now(); }, {passive: true});
 document.querySelector("main").addEventListener("touchend", e => {
-  if (e.target.closest(".chart,.seg")) return;
+  if (e.target.closest(".kc,.seg")) return;
   const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
   if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2 && Date.now() - st0 < 600) {
     const i = PAGES.indexOf(location.hash.slice(1) || "ov"), n = i + (dx < 0 ? 1 : -1);

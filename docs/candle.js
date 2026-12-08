@@ -1,0 +1,159 @@
+/* 日 K 線（蠟燭圖）元件：台灣慣例紅漲綠跌，含 MA20／MA60 與成交量，桌機版與手機版共用。
+ * 用法：Candle.mount(容器, rows, {height, def})
+ *   rows：[[日期, 開, 高, 低, 收, 量], ...]（由舊到新）
+ *   def：預設區間索引（0=1 年、1=6 月、2=3 月、3=1 月）
+ */
+(function () {
+  const UP = "#ff5a5f", DN = "#2ecc8f", FLAT = "#93a1b3", MA = [[20, "#58a6ff"], [60, "#f0b429"]];
+  const RANGES = [["1 年", 0], ["6 月", 126], ["3 月", 63], ["1 月", 21]];
+  const f2 = v => v == null ? "—" : Number(v).toFixed(2);
+  const fv = v => v == null ? "—" : v >= 1e8 ? (v / 1e8).toFixed(2) + " 億" : v >= 1e4 ? Math.round(v / 1e4).toLocaleString() + " 萬" : String(v);
+  const colOf = (o, c) => c > o ? UP : c < o ? DN : FLAT;
+
+  function ma(cl, n) {
+    const out = []; let s = 0;
+    for (let i = 0; i < cl.length; i++) { s += cl[i]; if (i >= n) s -= cl[i - n]; out.push(i >= n - 1 ? s / n : null); }
+    return out;
+  }
+  function nice(lo, hi, n) {
+    const raw = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+    return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p;
+  }
+
+  function mount(el, rows, opt = {}) {
+    rows = (rows || []).filter(r => r && r[4] != null);
+    if (rows.length < 2) { el.innerHTML = '<div style="color:#93a1b3;padding:20px;text-align:center">尚無 K 線資料</div>'; return; }
+    const H = opt.height || 320;
+    const cl = rows.map(r => r[4]), mas = MA.map(([n]) => ma(cl, n));
+    let ri = opt.def ?? 0, hover = null, timer = null;
+
+    el.innerHTML = `<div class="kc">
+      <div class="kc-top"><div class="kc-seg"></div><div class="kc-ma">${MA.map(([n, c]) => `<span style="color:${c}">MA${n}</span>`).join("")}</div></div>
+      <div class="kc-info"></div><div class="kc-svg"></div></div>`;
+    const seg = el.querySelector(".kc-seg"), info = el.querySelector(".kc-info"), box = el.querySelector(".kc-svg");
+    seg.innerHTML = RANGES.map(([t], i) => `<button type="button" data-i="${i}">${t}</button>`).join("");
+    seg.onclick = e => { const b = e.target.closest("button"); if (!b) return; ri = +b.dataset.i; hover = null; draw(); };
+
+    let geo = null;
+    function draw() {
+      seg.querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", i === ri));
+      const n = RANGES[ri][1] || rows.length, s0 = Math.max(0, rows.length - n), R = rows.slice(s0), N = R.length;
+      const W = Math.max(280, Math.round(box.clientWidth || 600));
+      const L = 4, RT = 46, T = 10, BX = 18, volH = Math.round(H * 0.18), gap = 8;
+      const pH = H - T - BX - volH - gap, vTop = T + pH + gap;
+      let lo = Infinity, hi = -Infinity, vmax = 0;
+      R.forEach((r, k) => {
+        lo = Math.min(lo, r[3]); hi = Math.max(hi, r[2]); vmax = Math.max(vmax, r[5] || 0);
+        mas.forEach(m => { const v = m[s0 + k]; if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } });
+      });
+      const padv = (hi - lo) * 0.04 || 1; lo -= padv; hi += padv;
+      const step = (W - L - RT) / N, bw = Math.max(1, Math.min(14, step * 0.72));
+      const x = i => L + step * (i + 0.5), y = v => T + (hi - v) * pH / (hi - lo), yv = v => vTop + volH - (v / (vmax || 1)) * volH;
+      let g = "";
+      const tk = nice(lo, hi, 5);
+      for (let v = Math.ceil(lo / tk) * tk; v <= hi; v += tk)
+        g += `<line x1="${L}" x2="${W - RT}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#2a3443"/><text x="${W - RT + 5}" y="${(y(v) + 4).toFixed(1)}" fill="#93a1b3" font-size="11">${tk < 1 ? v.toFixed(1) : Math.round(v)}</text>`;
+      g += `<line x1="${L}" x2="${W - RT}" y1="${vTop + volH}" y2="${vTop + volH}" stroke="#2a3443"/>`;
+      // 日期刻度：以月份切換處標示（區間短則以週）
+      const lab = [], minGap = 62;
+      let lastX = -1e9;
+      R.forEach((r, i) => {
+        const d = r[0], pd = i ? R[i - 1][0] : null;
+        const isNew = N > 70 ? (!pd || d.slice(5, 7) !== pd.slice(5, 7)) : (i % Math.ceil(N / 5) === 0);
+        if (isNew && x(i) - lastX >= minGap && x(i) > 18 && x(i) < W - RT - 18) {
+          lab.push([x(i), N > 70 ? (d.slice(5, 7) === "01" ? d.slice(0, 4) : +d.slice(5, 7) + "月") : d.slice(5).replace("-", "/")]);
+          lastX = x(i);
+        }
+      });
+      lab.forEach(([xx, t]) => g += `<line x1="${xx}" x2="${xx}" y1="${T}" y2="${vTop + volH}" stroke="#2a3443" stroke-dasharray="2 4"/><text x="${xx}" y="${H - 4}" fill="#93a1b3" font-size="11" text-anchor="middle">${t}</text>`);
+      // 成交量與 K 棒
+      let vol = "", wick = "", body = "";
+      R.forEach((r, i) => {
+        const [, o, h, l, c, v] = r, col = colOf(o, c), cx = x(i).toFixed(2);
+        if (v) vol += `<rect x="${(x(i) - bw / 2).toFixed(2)}" y="${yv(v).toFixed(1)}" width="${bw.toFixed(2)}" height="${(vTop + volH - yv(v)).toFixed(1)}" fill="${col}" opacity=".55"/>`;
+        wick += `<line x1="${cx}" x2="${cx}" y1="${y(h).toFixed(1)}" y2="${y(l).toFixed(1)}" stroke="${col}"/>`;
+        const top = y(Math.max(o, c)), bh = Math.max(1, Math.abs(y(o) - y(c)));
+        body += `<rect x="${(x(i) - bw / 2).toFixed(2)}" y="${top.toFixed(1)}" width="${bw.toFixed(2)}" height="${bh.toFixed(1)}" fill="${col}"/>`;
+      });
+      g += vol + wick + body;
+      // 均線
+      mas.forEach((m, k) => {
+        const pts = []; R.forEach((_, i) => { const v = m[s0 + i]; if (v != null) pts.push(x(i).toFixed(1) + "," + y(v).toFixed(1)); });
+        if (pts.length > 1) g += `<polyline points="${pts.join(" ")}" fill="none" stroke="${MA[k][1]}" stroke-width="1.3" opacity=".9"/>`;
+      });
+      // 區間最高／最低標記
+      let ih = 0, il = 0; R.forEach((r, i) => { if (r[2] > R[ih][2]) ih = i; if (r[3] < R[il][3]) il = i; });
+      const mark = (i, v, dy, anchorUp) => {
+        const xx = x(i), right = xx < (W - RT) / 2, tx = right ? xx + 6 : xx - 6;
+        return `<text x="${tx}" y="${(y(v) + dy).toFixed(1)}" fill="#e6edf3" font-size="11" text-anchor="${right ? "start" : "end"}">${anchorUp ? "高" : "低"} ${f2(v)}</text>`;
+      };
+      g += mark(ih, R[ih][2], -4, true) + mark(il, R[il][3], 13, false);
+      // 最新收盤價標籤
+      const lc = R[N - 1][4], lcol = colOf(rows[rows.length - 2]?.[4] ?? R[N - 1][1], lc), ly = Math.min(Math.max(y(lc), T + 8), T + pH - 8);
+      g += `<line x1="${L}" x2="${W - RT}" y1="${y(lc).toFixed(1)}" y2="${y(lc).toFixed(1)}" stroke="${lcol}" stroke-dasharray="3 3" opacity=".7"/>
+        <rect x="${W - RT + 1}" y="${(ly - 9).toFixed(1)}" width="${RT - 2}" height="18" rx="3" fill="${lcol}"/>
+        <text x="${W - RT / 2}" y="${(ly + 4).toFixed(1)}" fill="#0d1117" font-size="11" font-weight="700" text-anchor="middle">${f2(lc)}</text>`;
+      g += `<g class="kc-x" style="display:none"><line class="kc-v" y1="${T}" y2="${vTop + volH}" stroke="#e6edf3" stroke-dasharray="3 3" opacity=".6"/><line class="kc-h" x1="${L}" x2="${W - RT}" stroke="#e6edf3" stroke-dasharray="3 3" opacity=".6"/></g>`;
+      g += `<rect class="kc-hit" x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
+      box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="ORCL 日 K 線圖，${N} 個交易日">${g}</svg>`;
+      geo = {s0, N, step, L, RT, W, x, y};
+      bind();
+      showInfo(hover ?? N - 1);
+    }
+
+    function showInfo(i) {
+      const gi = geo.s0 + i, r = rows[gi]; if (!r) return;
+      const [d, o, h, l, c, v] = r, pc = gi ? rows[gi - 1][4] : null, chg = pc ? (c / pc - 1) * 100 : null, col = chg == null ? FLAT : chg > 0 ? UP : chg < 0 ? DN : FLAT;
+      const it = (k, val, cc) => `<span><em>${k}</em><b style="${cc ? "color:" + cc : ""}">${val}</b></span>`;
+      info.innerHTML = `<span class="kc-d">${d.replace(/-/g, "/")}</span>` + it("開", f2(o)) + it("高", f2(h)) + it("低", f2(l)) + it("收", f2(c), col) +
+        it("漲跌", chg == null ? "—" : (chg > 0 ? "+" : "") + chg.toFixed(2) + "%", col) + it("量", fv(v)) +
+        MA.map(([n, cc], k) => it("MA" + n, f2(mas[k][gi]), cc)).join("");
+      const gx = box.querySelector(".kc-x");
+      if (hover == null) { gx.style.display = "none"; return; }
+      gx.style.display = ""; const xx = geo.x(i), yy = geo.y(c);
+      const v1 = gx.querySelector(".kc-v"), h1 = gx.querySelector(".kc-h");
+      v1.setAttribute("x1", xx); v1.setAttribute("x2", xx); h1.setAttribute("y1", yy); h1.setAttribute("y2", yy);
+    }
+
+    function bind() {
+      const svg = box.querySelector("svg");
+      svg.style.touchAction = "pan-y";
+      const at = e => {
+        const rc = svg.getBoundingClientRect(), px = (e.clientX - rc.left) * geo.W / rc.width;
+        return Math.max(0, Math.min(geo.N - 1, Math.floor((px - geo.L) / geo.step)));
+      };
+      const on = e => { clearTimeout(timer); hover = at(e); showInfo(hover); };
+      const off = () => { hover = null; showInfo(geo.N - 1); };
+      svg.addEventListener("pointerdown", on);
+      svg.addEventListener("pointermove", e => { if (e.pointerType === "mouse" || e.buttons || hover != null) on(e); });
+      svg.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") off(); });
+      svg.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") { clearTimeout(timer); timer = setTimeout(off, 3000); } });
+      svg.addEventListener("pointercancel", () => { clearTimeout(timer); timer = setTimeout(off, 1500); });
+    }
+
+    draw();
+    if (window.ResizeObserver) {
+      let w0 = box.clientWidth, t;
+      new ResizeObserver(() => { if (Math.abs(box.clientWidth - w0) > 2) { w0 = box.clientWidth; clearTimeout(t); t = setTimeout(draw, 80); } }).observe(box);
+    }
+  }
+
+  // 沒有 OHLC 時，以收盤價序列退化成 K 棒（開＝前一日收盤）
+  function fromCloses(h) {
+    return (h || []).map((p, i, a) => { const o = i ? a[i - 1][1] : p[1]; return [p[0], o, Math.max(o, p[1]), Math.min(o, p[1]), p[1], null]; });
+  }
+
+  const css = `.kc{user-select:none;-webkit-user-select:none}
+.kc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.kc-seg{display:flex;background:#1d2531;border-radius:10px;padding:3px;gap:3px}
+.kc-seg button{font:inherit;font-size:13px;font-weight:600;color:#93a1b3;background:none;border:0;border-radius:8px;padding:0 12px;min-height:34px;cursor:pointer}
+.kc-seg button.on{background:#161c26;color:#e6edf3;box-shadow:0 0 0 1px #2a3443}
+.kc-ma{display:flex;gap:10px;font-size:12px;font-weight:600}
+.kc-info{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;font-variant-numeric:tabular-nums;min-height:40px;align-content:flex-start;margin-bottom:6px}
+.kc-info em{font-style:normal;color:#93a1b3;margin-right:4px}
+.kc-info .kc-d{font-weight:700;width:100%}
+.kc-svg{width:100%;overflow:hidden}.kc-svg svg{display:block;cursor:crosshair}`;
+  const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
+
+  window.Candle = {mount, fromCloses};
+})();
