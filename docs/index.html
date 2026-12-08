@@ -208,7 +208,7 @@ function render(d) {
   <h2 class="s">做空標的明細</h2>${instTable(shorts, ne.short, "short")}`;
 
   const kRows = (d.ohlc && d.ohlc.length) ? d.ohlc : Candle.fromCloses(d.history);
-  h += `<h2>近 1 年日 K 線 <span class="tag g">紅漲綠跌</span>${d.ohlc && d.ohlc.length ? "" : ' <span class="tag n">K 線資料待下次更新，暫以收盤價繪製</span>'}</h2><div class="card"><div id="kline"></div></div>`;
+  h += `<h2>近 1 年日 K 線與技術指標 <span class="tag g">紅漲綠跌</span>${d.ohlc && d.ohlc.length ? "" : ' <span class="tag n">K 線資料待下次更新，暫以收盤價繪製</span>'}</h2><div class="card"><div id="kline"></div></div>`;
   if ((m.unconfirmed || []).length) h += `<h2 class="n">收益型／尚未確認上市</h2><div class="tblwrap"><table style="min-width:520px"><thead><tr><th>代號</th><th>名稱</th><th>狀態</th><th>說明</th></tr></thead><tbody>${m.unconfirmed.map(u => `<tr><td class="tk">${esc(u.ticker)}</td><td>${esc(u.name)}</td><td><span class="tag n">未確認</span></td><td>${esc(u.note)}</td></tr>`).join("")}</tbody></table></div>`;
 
   h += `<h2>基本面 <span class="tag g">人工維護 ${esc(m.asof || "")}</span></h2><div class="grid c2">${(m.cards || []).map(c => `<div class="card"><h3>${esc(c.title)}</h3>${c.rows ? kv(c.rows) : ul(c.list)}</div>`).join("")}</div>`;
@@ -248,7 +248,7 @@ function render(d) {
   </ul></footer>`;
   document.getElementById("app").innerHTML = h;
   document.getElementById("app").hidden = false;
-  Candle.mount(document.getElementById("kline"), kRows, {height: 380, def: 0});
+  Candle.mount(document.getElementById("kline"), kRows, {height: 600, def: 0});
   document.getElementById("loading").hidden = true;
 }
 

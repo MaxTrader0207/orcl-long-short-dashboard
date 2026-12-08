@@ -213,7 +213,7 @@ function pageOverview(d) {
     ${chip("成交量", has(q.volume) ? fx(q.volume / 1e6, 1) + "M" : "—", has(volx) ? `均量 ${fx(volx, 1)} 倍` : "", "#5b6677")}
   </div>
   <h2>近期焦點</h2><div class="card"><ul class="tl">${(m.focus || []).map(f => `<li><span class="d">${esc(f.date)}</span><span class="tag ${tagc(f.tag)}">${esc(f.tag)}</span><div>${esc(f.text)}</div></li>`).join("")}</ul></div>
-  <h2>日 K 線 <span class="tag g">紅漲綠跌</span></h2><div class="card" style="padding:12px 10px">
+  <h2>日 K 線與技術指標 <span class="tag g">紅漲綠跌</span></h2><div class="card" style="padding:12px 10px">
     <div id="kline"></div><div class="mute" style="font-size:12px;margin-top:6px">在圖上按住左右滑動，可查看每日開高低收與成交量${d.ohlc && d.ohlc.length ? "" : "（K 線資料待下次更新，暫以收盤價繪製）"}</div></div>
   <h2>估值</h2><div class="card">${kv([
     ["市值", big(q.market_cap)], ["本益比（TTM）", has(q.pe) ? fx(q.pe, 1) + "x" : "—"], ["EPS（TTM）", fx(q.eps)],
@@ -224,7 +224,7 @@ function pageOverview(d) {
   <div class="side s"><h3>▼ 空方</h3>${ul(th.short)}</div>
   ${foot(d)}`;
   $("#p-ov").innerHTML = h;
-  Candle.mount($("#kline"), kRows, {height: 300, def: 2});
+  Candle.mount($("#kline"), kRows, {height: 500, def: 2});
 }
 
 // ---------- 分頁：做多／做空 ----------

@@ -1,4 +1,5 @@
 /* 日 K 線（蠟燭圖）元件：台灣慣例紅漲綠跌，含 MA10／MA30／MA100 與成交量，桌機版與手機版共用。
+ * 副圖：成交量、RSI(6)、MACD(12,26,9)；OSC 柱紅正綠負。
  * 用法：Candle.mount(容器, rows, {height, def})
  *   rows：[[日期, 開, 高, 低, 收, 量], ...]（由舊到新）
  *   def：預設區間索引（0=1 年、1=6 月、2=3 月、3=1 月）
@@ -15,6 +16,21 @@
     for (let i = 0; i < cl.length; i++) { s += cl[i]; if (i >= n) s -= cl[i - n]; out.push(i >= n - 1 ? s / n : null); }
     return out;
   }
+  // RSI：Wilder 平滑
+  function rsi(cl, n) {
+    const out = new Array(cl.length).fill(null); let g = 0, l = 0;
+    for (let i = 1; i < cl.length; i++) {
+      const d = cl[i] - cl[i - 1], up = Math.max(d, 0), dn = Math.max(-d, 0);
+      if (i <= n) { g += up; l += dn; if (i === n) { g /= n; l /= n; out[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } }
+      else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; out[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); }
+    }
+    return out;
+  }
+  function ema(a, n) {
+    const k = 2 / (n + 1), out = []; let p = null;
+    a.forEach(v => { if (v == null) { out.push(null); return; } p = p == null ? v : v * k + p * (1 - k); out.push(p); });
+    return out;
+  }
   function nice(lo, hi, n) {
     const raw = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
     return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p;
@@ -24,7 +40,10 @@
     rows = (rows || []).filter(r => r && r[4] != null);
     if (rows.length < 2) { el.innerHTML = '<div style="color:#93a1b3;padding:20px;text-align:center">尚無 K 線資料</div>'; return; }
     const H = opt.height || 320;
-    const cl = rows.map(r => r[4]), mas = MA.map(([n]) => ma(cl, n));
+    const cl = rows.map(r => r[4]), mas = MA.map(([n]) => ma(cl, n)), RS = rsi(cl, 6);
+    const e12 = ema(cl, 12), e26 = ema(cl, 26), DIF = cl.map((_, i) => e12[i] - e26[i]), DEA = ema(DIF, 9), OSC = DIF.map((v, i) => v - DEA[i]);
+    // 前 33 根（26+9-2）MACD 尚未穩定，不顯示
+    for (let i = 0; i < Math.min(33, cl.length); i++) { DIF[i] = DEA[i] = OSC[i] = null; }
     let ri = opt.def ?? 0, hover = null, timer = null;
 
     el.innerHTML = `<div class="kc">
@@ -39,8 +58,9 @@
       seg.querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", i === ri));
       const n = RANGES[ri][1] || rows.length, s0 = Math.max(0, rows.length - n), R = rows.slice(s0), N = R.length;
       const W = Math.max(280, Math.round(box.clientWidth || 600));
-      const L = 4, RT = 46, T = 10, BX = 18, volH = Math.round(H * 0.18), gap = 8;
-      const pH = H - T - BX - volH - gap, vTop = T + pH + gap;
+      const L = 4, RT = 46, T = 10, BX = 18, gap = 10;
+      const volH = Math.round(H * 0.1), rsH = Math.round(H * 0.13), mH = Math.round(H * 0.15);
+      const pH = H - T - BX - volH - rsH - mH - gap * 3, vTop = T + pH + gap, rTop = vTop + volH + gap, mTop = rTop + rsH + gap, bot = mTop + mH;
       let lo = Infinity, hi = -Infinity, vmax = 0;
       R.forEach((r, k) => {
         lo = Math.min(lo, r[3]); hi = Math.max(hi, r[2]); vmax = Math.max(vmax, r[5] || 0);
@@ -66,7 +86,7 @@
           lastX = x(i);
         }
       });
-      lab.forEach(([xx, t]) => g += `<line x1="${xx}" x2="${xx}" y1="${T}" y2="${vTop + volH}" stroke="#2a3443" stroke-dasharray="2 4"/><text x="${xx}" y="${H - 4}" fill="#93a1b3" font-size="11" text-anchor="middle">${t}</text>`);
+      lab.forEach(([xx, t]) => g += `<line x1="${xx}" x2="${xx}" y1="${T}" y2="${bot}" stroke="#2a3443" stroke-dasharray="2 4"/><text x="${xx}" y="${H - 4}" fill="#93a1b3" font-size="11" text-anchor="middle">${t}</text>`);
       // 成交量與 K 棒
       let vol = "", wick = "", body = "";
       R.forEach((r, i) => {
@@ -77,6 +97,23 @@
         body += `<rect x="${(x(i) - bw / 2).toFixed(2)}" y="${top.toFixed(1)}" width="${bw.toFixed(2)}" height="${bh.toFixed(1)}" fill="${col}"/>`;
       });
       g += vol + wick + body;
+      // RSI(6)
+      const yr = v => rTop + (100 - v) * rsH / 100, line = (arr, yf, col, w = 1.3) => {
+        const pts = []; R.forEach((_, i) => { const v = arr[s0 + i]; if (v != null) pts.push(x(i).toFixed(1) + "," + yf(v).toFixed(1)); });
+        return pts.length > 1 ? `<polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="${w}"/>` : "";
+      };
+      g += `<rect x="${L}" y="${yr(80)}" width="${W - RT - L}" height="${yr(20) - yr(80)}" fill="#58a6ff" opacity=".04"/>`;
+      [[80, UP], [50, "#2a3443"], [20, DN]].forEach(([v, c]) => g += `<line x1="${L}" x2="${W - RT}" y1="${yr(v)}" y2="${yr(v)}" stroke="${c}" stroke-dasharray="${v === 50 ? "" : "3 3"}" opacity="${v === 50 ? 1 : .55}"/>` +
+        (v === 50 ? "" : `<text x="${W - RT + 5}" y="${yr(v) + 4}" fill="#93a1b3" font-size="10">${v}</text>`));
+      g += line(RS, yr, "#39c5cf", 1.4) + `<text x="${L + 4}" y="${rTop + 11}" fill="#93a1b3" font-size="10.5">RSI(6)</text>`;
+      // MACD(12,26,9)
+      let mm = 0; R.forEach((_, i) => { [DIF, DEA, OSC].forEach(a => { const v = a[s0 + i]; if (v != null) mm = Math.max(mm, Math.abs(v)); }); });
+      mm = mm || 1; const ym = v => mTop + mH / 2 - v / mm * (mH / 2 - 3);
+      g += `<line x1="${L}" x2="${W - RT}" y1="${ym(0)}" y2="${ym(0)}" stroke="#2a3443"/><text x="${W - RT + 5}" y="${ym(0) + 4}" fill="#93a1b3" font-size="10">0</text>`;
+      let osc = ""; R.forEach((_, i) => { const v = OSC[s0 + i]; if (v == null) return; const a = ym(Math.max(v, 0)), b2 = ym(Math.min(v, 0));
+        osc += `<rect x="${(x(i) - bw / 2).toFixed(2)}" y="${a.toFixed(1)}" width="${bw.toFixed(2)}" height="${Math.max(.6, b2 - a).toFixed(1)}" fill="${v >= 0 ? UP : DN}" opacity=".75"/>`; });
+      g += osc + line(DIF, ym, "#e6edf3", 1.2) + line(DEA, ym, "#f0b429", 1.2) + `<text x="${L + 4}" y="${mTop + 11}" fill="#93a1b3" font-size="10.5">MACD(12,26,9)</text>`;
+      [vTop + volH, rTop + rsH, bot].forEach(yy => g += `<line x1="${L}" x2="${W - RT}" y1="${yy}" y2="${yy}" stroke="#2a3443"/>`);
       // 均線
       mas.forEach((m, k) => {
         const pts = []; R.forEach((_, i) => { const v = m[s0 + i]; if (v != null) pts.push(x(i).toFixed(1) + "," + y(v).toFixed(1)); });
@@ -94,7 +131,7 @@
       g += `<line x1="${L}" x2="${W - RT}" y1="${y(lc).toFixed(1)}" y2="${y(lc).toFixed(1)}" stroke="${lcol}" stroke-dasharray="3 3" opacity=".7"/>
         <rect x="${W - RT + 1}" y="${(ly - 9).toFixed(1)}" width="${RT - 2}" height="18" rx="3" fill="${lcol}"/>
         <text x="${W - RT / 2}" y="${(ly + 4).toFixed(1)}" fill="#0d1117" font-size="11" font-weight="700" text-anchor="middle">${f2(lc)}</text>`;
-      g += `<g class="kc-x" style="display:none"><line class="kc-v" y1="${T}" y2="${vTop + volH}" stroke="#e6edf3" stroke-dasharray="3 3" opacity=".6"/><line class="kc-h" x1="${L}" x2="${W - RT}" stroke="#e6edf3" stroke-dasharray="3 3" opacity=".6"/></g>`;
+      g += `<g class="kc-x" style="display:none"><line class="kc-v" y1="${T}" y2="${bot}" stroke="#e6edf3" stroke-dasharray="3 3" opacity=".6"/><line class="kc-h" x1="${L}" x2="${W - RT}" stroke="#e6edf3" stroke-dasharray="3 3" opacity=".6"/></g>`;
       g += `<rect class="kc-hit" x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
       box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="ORCL 日 K 線圖，${N} 個交易日">${g}</svg>`;
       geo = {s0, N, step, L, RT, W, x, y};
@@ -108,7 +145,9 @@
       const it = (k, val, cc) => `<span><em>${k}</em><b style="${cc ? "color:" + cc : ""}">${val}</b></span>`;
       info.innerHTML = `<span class="kc-d">${d.replace(/-/g, "/")}</span>` + it("開", f2(o)) + it("高", f2(h)) + it("低", f2(l)) + it("收", f2(c), col) +
         it("漲跌", chg == null ? "—" : (chg > 0 ? "+" : "") + chg.toFixed(2) + "%", col) + it("量", fv(v)) +
-        MA.map(([n, cc], k) => it("MA" + n, f2(mas[k][gi]), cc)).join("");
+        MA.map(([n, cc], k) => it("MA" + n, f2(mas[k][gi]), cc)).join("") +
+        `<i class="kc-br"></i>` + it("RSI6", RS[gi] == null ? "—" : RS[gi].toFixed(1), RS[gi] >= 80 ? UP : RS[gi] <= 20 ? DN : "#39c5cf") +
+        it("DIF", f2(DIF[gi]), "#e6edf3") + it("MACD", f2(DEA[gi]), "#f0b429") + it("OSC", f2(OSC[gi]), OSC[gi] == null ? null : OSC[gi] >= 0 ? UP : DN);
       const gx = box.querySelector(".kc-x");
       if (hover == null) { gx.style.display = "none"; return; }
       gx.style.display = ""; const xx = geo.x(i), yy = geo.y(c);
@@ -153,6 +192,7 @@
 .kc-info{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;font-variant-numeric:tabular-nums;min-height:40px;align-content:flex-start;margin-bottom:6px}
 .kc-info em{font-style:normal;color:#93a1b3;margin-right:4px}
 .kc-info .kc-d{font-weight:700;width:100%}
+.kc-info .kc-br{width:100%;height:0}
 .kc-svg{width:100%;overflow:hidden}.kc-svg svg{display:block;cursor:crosshair}`;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
