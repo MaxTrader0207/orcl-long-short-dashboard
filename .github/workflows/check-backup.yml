@@ -1,0 +1,36 @@
+name: Check backup data sources
+
+# 手動診斷用：確認 Stooq／Nasdaq 備援來源目前可用（不寫入任何資料）
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "backend/backup_sources.py"
+      - ".github/workflows/check-backup.yml"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Probe sources
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, "backend")
+          from backup_sources import stooq_daily, nasdaq_daily, last_closed_session
+          print("last closed session:", last_closed_session())
+          ok = 0
+          for t in ("ORCL", "ORCU", "ORCS"):
+              for name, fn in (("Stooq", stooq_daily), ("Nasdaq", nasdaq_daily)):
+                  try:
+                      r = fn(t); ok += 1
+                      print(f"OK   {name:6} {t:5} rows={len(r)} last={r[-1]}")
+                  except Exception as e:
+                      print(f"FAIL {name:6} {t:5} {e}")
+          sys.exit(0 if ok else 1)
+          PY
