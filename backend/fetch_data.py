@@ -13,7 +13,8 @@ from __future__ import annotations
 import json
 import math
 import sys
-from datetime import datetime, timezone
+import urllib.request
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -191,6 +192,34 @@ def fetch_options(tk, spot) -> dict:
     }
 
 
+CDS_CSV = "https://irates.today/name/oracle.csv"
+
+
+def fetch_cds_history() -> list:
+    """ORCL 5 年期 CDS 近一年日資料（SEC 公開交換交易紀錄，由 irates.today 整理）。
+
+    為成交價（print）而非報價；沒有 5 年期成交的日子在 CSV 中為空白，直接略過。
+    """
+    req = urllib.request.Request(CDS_CSV, headers={"User-Agent": "Mozilla/5.0 (orcl-long-short-dashboard)"})
+    text = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "replace")
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=366)).strftime("%Y-%m-%d")
+    lines = [ln for ln in text.splitlines() if ln.strip() and not ln.startswith("#")]
+    header = [h.strip() for h in lines[0].split(",")]
+    di, vi = header.index("date"), header.index("cds_5y_bp")
+    out = []
+    for ln in lines[1:]:
+        cols = ln.split(",")
+        if len(cols) <= vi or len(cols[di]) != 10 or cols[di] < cutoff:
+            continue
+        v = num(cols[vi])
+        if v is not None:
+            out.append([cols[di], round(v, 1)])
+    out.sort()
+    if len(out) < 20:
+        raise ValueError(f"CDS 資料筆數過少（{len(out)}）")
+    return out
+
+
 def build(market: dict, old: dict, errors: list, source: str) -> dict:
     """把行情資料與 config/ 的設定合併成前端使用的單一 JSON。"""
     meta = load(CFG_INSTRUMENTS, [])
@@ -217,6 +246,7 @@ def build(market: dict, old: dict, errors: list, source: str) -> dict:
         data[key] = keep(market.get(key, {}), old.get(key, {}))
     data["history"] = market.get("history") or old.get("history", [])
     data["ohlc"] = market.get("ohlc") or old.get("ohlc", [])
+    data["cds_history"] = market.get("cds_history") or old.get("cds_history", [])
     return data
 
 
@@ -233,6 +263,10 @@ def main() -> int:
             market.update(fetch_underlying(yf))
         except Exception as e:  # noqa: BLE001
             errors.append(f"{UNDERLYING} 主資料抓取失敗：{e}")
+        try:
+            market["cds_history"] = fetch_cds_history()
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"CDS 歷史抓取失敗：{e}")
         market["instruments"] = {}
         for m in load(CFG_INSTRUMENTS, []):
             t = m["ticker"]

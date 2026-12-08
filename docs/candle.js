@@ -181,6 +181,70 @@
     }
   }
 
+  // 時間序列折線圖（不等距日期，例如 CDS 成交紀錄）：Candle.line(容器, [[日期, 值], ...], {unit, color, height})
+  function line(el, rows, opt = {}) {
+    rows = (rows || []).filter(r => r && r[1] != null);
+    if (rows.length < 2) { el.innerHTML = '<div style="color:#93a1b3;padding:16px;text-align:center">尚無歷史資料</div>'; return; }
+    const H = opt.height || 220, col = opt.color || "#f0b429", unit = opt.unit || "";
+    const ts = rows.map(r => Date.parse(r[0] + "T00:00:00Z")), t0 = ts[0], t1 = ts[ts.length - 1];
+    const v = rows.map(r => r[1]), iMax = v.indexOf(Math.max(...v)), iMin = v.indexOf(Math.min(...v));
+    el.innerHTML = '<div class="kc"><div class="lc-info"></div><div class="kc-svg"></div></div>';
+    const info = el.querySelector(".lc-info"), box = el.querySelector(".kc-svg");
+    let geo = null, hover = null, timer = null;
+    const fmt = n => n.toFixed(1) + (unit ? " " + unit : "");
+    function show(i) {
+      const r = rows[i], d0 = rows[0], chg = r[1] - d0[1];
+      info.innerHTML = `<b>${r[0].replace(/-/g, "/")}</b>　<b style="color:${col}">${fmt(r[1])}</b>` +
+        `<span>較 ${d0[0].replace(/-/g, "/")} <b style="color:${chg > 0 ? UP : chg < 0 ? DN : FLAT}">${chg > 0 ? "+" : ""}${chg.toFixed(1)}</b>（${(r[1] / d0[1]).toFixed(1)} 倍）</span>`;
+      const gx = box.querySelector(".kc-x"); if (!gx) return;
+      if (hover == null) { gx.style.display = "none"; return; }
+      gx.style.display = ""; const xx = geo.x(ts[i]), yy = geo.y(r[1]);
+      gx.querySelector(".kc-v").setAttribute("x1", xx); gx.querySelector(".kc-v").setAttribute("x2", xx);
+      gx.querySelector("circle").setAttribute("cx", xx); gx.querySelector("circle").setAttribute("cy", yy);
+    }
+    function draw() {
+      const W = Math.round(box.clientWidth); if (W < 50) return;
+      const L = 4, RT = 46, T = 18, B = 20, pH = H - T - B;
+      let lo = Math.min(...v), hi = Math.max(...v); const pad = (hi - lo) * 0.06 || 1; lo = Math.max(0, lo - pad); hi += pad;
+      const x = t => L + (t - t0) / (t1 - t0 || 1) * (W - L - RT), y = n => T + (hi - n) * pH / (hi - lo);
+      let g = ""; const tk = nice(lo, hi, 4), lvY = Math.min(Math.max(y(v[v.length - 1]), T + 8), T + pH - 8);
+      for (let n = Math.ceil(lo / tk) * tk; n <= hi; n += tk)
+        g += `<line x1="${L}" x2="${W - RT}" y1="${y(n).toFixed(1)}" y2="${y(n).toFixed(1)}" stroke="#2a3443"/>` +
+          (Math.abs(y(n) - lvY) < 14 ? "" : `<text x="${W - RT + 5}" y="${(y(n) + 4).toFixed(1)}" fill="#93a1b3" font-size="11">${Math.round(n)}</text>`);
+      // 月份刻度
+      let lastX = -1e9; const d = new Date(t0); d.setUTCDate(1);
+      for (d.setUTCMonth(d.getUTCMonth() + 1); d.getTime() <= t1; d.setUTCMonth(d.getUTCMonth() + 1)) {
+        const xx = x(d.getTime()); if (xx - lastX < 48 || xx > W - RT - 14) continue; lastX = xx;
+        const m = d.getUTCMonth() + 1, t = m === 1 ? String(d.getUTCFullYear()) : m + "月";
+        g += `<line x1="${xx}" x2="${xx}" y1="${T}" y2="${T + pH}" stroke="#2a3443" stroke-dasharray="2 4"/><text x="${xx}" y="${H - 4}" fill="#93a1b3" font-size="11" text-anchor="middle">${t}</text>`;
+      }
+      const pts = rows.map((r, i) => x(ts[i]).toFixed(1) + "," + y(r[1]).toFixed(1)).join(" ");
+      g += `<polygon points="${x(t0)},${T + pH} ${pts} ${x(t1)},${T + pH}" fill="${col}" opacity=".10"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>`;
+      if (opt.refs) opt.refs.forEach(([val, lab]) => { if (val > lo && val < hi) g += `<line x1="${L}" x2="${W - RT}" y1="${y(val)}" y2="${y(val)}" stroke="#93a1b3" stroke-dasharray="4 4" opacity=".6"/><text x="${L + 4}" y="${y(val) - 4}" fill="#93a1b3" font-size="10.5">${lab}</text>`; });
+      const mk = (i, txt, dy) => { const xx = x(ts[i]), right = xx < (W - RT) / 2;
+        return `<circle cx="${xx}" cy="${y(v[i])}" r="3" fill="${col}"/><text x="${right ? xx + 6 : xx - 6}" y="${(y(v[i]) + dy).toFixed(1)}" fill="#e6edf3" font-size="11" text-anchor="${right ? "start" : "end"}">${txt}</text>`; };
+      if (iMax !== rows.length - 1) g += mk(iMax, "高 " + v[iMax].toFixed(1), -6);
+      g += mk(iMin, "低 " + v[iMin].toFixed(1), 14);
+      const lv = v[v.length - 1], ly = Math.min(Math.max(y(lv), T + 8), T + pH - 8);
+      g += `<rect x="${W - RT + 1}" y="${(ly - 9).toFixed(1)}" width="${RT - 2}" height="18" rx="3" fill="${col}"/><text x="${W - RT / 2}" y="${(ly + 4).toFixed(1)}" fill="#0d1117" font-size="11" font-weight="700" text-anchor="middle">${lv.toFixed(0)}</text>`;
+      g += `<g class="kc-x" style="display:none"><line class="kc-v" y1="${T}" y2="${T + pH}" stroke="#e6edf3" stroke-dasharray="3 3" opacity=".6"/><circle r="4" fill="${col}" stroke="#0d1117" stroke-width="1.5"/></g>`;
+      g += `<rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
+      box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${opt.label || "走勢圖"}">${g}</svg>`;
+      geo = {x, y, W, L, RT};
+      const svg = box.querySelector("svg"); svg.style.touchAction = "pan-y";
+      const at = e => { const rc = svg.getBoundingClientRect(), px = (e.clientX - rc.left) * W / rc.width; let bi = 0, bd = 1e9;
+        ts.forEach((t, i) => { const dd = Math.abs(x(t) - px); if (dd < bd) { bd = dd; bi = i; } }); return bi; };
+      const on = e => { clearTimeout(timer); hover = at(e); show(hover); }, off = () => { hover = null; show(rows.length - 1); };
+      svg.addEventListener("pointerdown", on);
+      svg.addEventListener("pointermove", e => { if (e.pointerType === "mouse" || e.buttons || hover != null) on(e); });
+      svg.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") off(); });
+      svg.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") { clearTimeout(timer); timer = setTimeout(off, 3000); } });
+      show(hover ?? rows.length - 1);
+    }
+    draw();
+    if (window.ResizeObserver) { let w0 = -1, t; new ResizeObserver(() => { const w = box.clientWidth; if (Math.abs(w - w0) > 2) { w0 = w; clearTimeout(t); t = setTimeout(draw, 60); } }).observe(box); }
+  }
+
   // 沒有 OHLC 時，以收盤價序列退化成 K 棒（開＝前一日收盤）
   function fromCloses(h) {
     return (h || []).map((p, i, a) => { const o = i ? a[i - 1][1] : p[1]; return [p[0], o, Math.max(o, p[1]), Math.min(o, p[1]), p[1], null]; });
@@ -202,8 +266,16 @@
 @media(max-width:350px){.kc-row{flex-direction:column;align-items:flex-start;gap:1px}.kc-lab{flex-basis:auto}}
 .kc-info em{font-style:normal;color:#93a1b3;margin-right:4px}
 .kc-info .kc-d{font-weight:700;padding:6px 10px;background:#1d2531}
+.lc-info{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:12.5px;font-variant-numeric:tabular-nums;margin-bottom:6px;min-height:20px}
+.cds-d{margin-top:12px;border-top:1px solid #2a3443}
+.cds-d>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;font-size:14px;color:#e6edf3}
+.cds-d>summary::-webkit-details-marker{display:none}
+.cds-d>summary::before{content:"▸";color:#f0b429;transition:transform .2s}
+.cds-d[open]>summary::before{transform:rotate(90deg)}
+.cds-d>summary small{font-weight:400;color:#93a1b3;margin-left:auto}
+.cds-src{font-size:11.5px;color:#93a1b3;margin-top:6px;line-height:1.5}
 .kc-svg{width:100%;overflow:hidden}.kc-svg svg{display:block;cursor:crosshair}`;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
-  window.Candle = {mount, fromCloses};
+  window.Candle = {mount, fromCloses, line};
 })();

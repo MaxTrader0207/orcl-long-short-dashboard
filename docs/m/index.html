@@ -190,6 +190,13 @@ const toast = t => { const e = $("#toast"); e.textContent = t; e.classList.add("
 // 結論：「：」前的標題為紅字，內容中 **…** 標記的關鍵字加黃色底線
 const hl = x => { const i = x.indexOf("："), mk = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<span class="kw">$1</span>');
   return i > 0 ? `<b class="hl">${esc(x.slice(0, i))}</b>：${mk(x.slice(i + 1))}` : mk(x); };
+// CDS 近 1 年走勢（預設摺疊，首次展開才繪圖）
+const cdsBlock = (d, cr) => { const h = d.cds_history || [];
+  return `<details class="cds-d" id="cdsD"><summary>CDS 近 1 年走勢<small>${h.length ? esc(h[0][0].slice(0, 7).replace("-", "/")) + "–" + esc(h[h.length - 1][0].slice(5).replace("-", "/")) + "｜" + h.length + " 筆" : "尚無資料"}</small></summary>
+    <div id="cdsChart"></div>
+    <div class="cds-src">資料：SEC 公開交換交易紀錄（irates.today 整理），為實際成交價、非收盤報價，無成交日略過，故與新聞引用的 Markit 數值${has(cr.cds_5y_bp) ? `（${fx(cr.cds_5y_bp)} bp）` : ""}略有差異。虛線為 2008 金融海嘯時期高點約 198 bp。</div></details>`; };
+const bindCds = d => { const el = document.getElementById("cdsD"); if (!el) return;
+  el.addEventListener("toggle", () => { if (el.open && !el._done) { el._done = 1; Candle.line(document.getElementById("cdsChart"), d.cds_history, {unit: "bp", color: "#f0b429", height: 230, label: "ORCL 5 年期 CDS 近一年走勢", refs: [[198, "2008 高點 ≈198"]]}); } }); };
 let D = null;
 const UI = {long: {f: "all", s: "vol"}, short: {f: "all", s: "vol"}};
 
@@ -269,8 +276,9 @@ function pageFund(d) {
   let h = `<h2 style="margin-top:4px">基本面 <span class="tag g">人工 ${esc(md(m.asof))}</span></h2>`;
   h += cards.map((c, i) => `<details class="card"${i < 2 ? " open" : ""}><summary>${esc(c.title)}</summary><div>${c.rows ? kv(c.rows, "stk") : ul(c.list)}</div></details>`).join("");
   const cr = m.credit || {};
-  h += `<details class="card" open><summary>信用市場</summary><div>${kv([["5 年期 CDS", has(cr.cds_5y_bp) ? fx(cr.cds_5y_bp) + " bp" : "—"], ["備註", cr.cds_note || "—"], ["信評", cr.rating || "—"], ["債券", cr.bond_note || "—"]])}</div></details>`;
+  h += `<details class="card" open><summary>信用市場</summary><div>${kv([["5 年期 CDS", has(cr.cds_5y_bp) ? fx(cr.cds_5y_bp) + " bp" : "—"], ["備註", cr.cds_note || "—"], ["信評", cr.rating || "—"], ["債券", cr.bond_note || "—"]])}${cdsBlock(d, cr)}</div></details>`;
   $("#p-fu").innerHTML = h + foot(d);
+  bindCds(d);
 }
 
 // ---------- 分頁：籌碼 ----------

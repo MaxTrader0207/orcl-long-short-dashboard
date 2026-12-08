@@ -119,6 +119,13 @@ const kv = rows => '<dl class="kv">' + rows.map(r => `<dt>${esc(r[0])}</dt><dd>$
 // 結論：「：」前的標題為紅字，內容中 **…** 標記的關鍵字加黃色底線
 const hl = x => { const i = x.indexOf("："), mk = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<span class="kw">$1</span>');
   return i > 0 ? `<b class="hl">${esc(x.slice(0, i))}</b>：${mk(x.slice(i + 1))}` : mk(x); };
+// CDS 近 1 年走勢（預設摺疊，首次展開才繪圖）
+const cdsBlock = (d, cr) => { const h = d.cds_history || [];
+  return `<details class="cds-d" id="cdsD"><summary>CDS 近 1 年走勢<small>${h.length ? esc(h[0][0].slice(0, 7).replace("-", "/")) + "–" + esc(h[h.length - 1][0].slice(5).replace("-", "/")) + "｜" + h.length + " 筆" : "尚無資料"}</small></summary>
+    <div id="cdsChart"></div>
+    <div class="cds-src">資料：SEC 公開交換交易紀錄（irates.today 整理），為實際成交價、非收盤報價，無成交日略過，故與新聞引用的 Markit 數值${has(cr.cds_5y_bp) ? `（${fx(cr.cds_5y_bp)} bp）` : ""}略有差異。虛線為 2008 金融海嘯時期高點約 198 bp。</div></details>`; };
+const bindCds = d => { const el = document.getElementById("cdsD"); if (!el) return;
+  el.addEventListener("toggle", () => { if (el.open && !el._done) { el._done = 1; Candle.line(document.getElementById("cdsChart"), d.cds_history, {unit: "bp", color: "#f0b429", height: 230, label: "ORCL 5 年期 CDS 近一年走勢", refs: [[198, "2008 高點 ≈198"]]}); } }); };
 // ---------- 區塊 ----------
 function instTable(list, extra, side) {
   const t = side === "long" ? "l" : "s";
@@ -216,7 +223,8 @@ function render(d) {
   h += `<h2>近 1 年日 K 線與技術指標 <span class="tag g">紅漲綠跌</span>${d.ohlc && d.ohlc.length ? "" : ' <span class="tag n">K 線資料待下次更新，暫以收盤價繪製</span>'}</h2><div class="card"><div id="kline"></div></div>`;
   if ((m.unconfirmed || []).length) h += `<h2 class="n">收益型／尚未確認上市</h2><div class="tblwrap"><table style="min-width:520px"><thead><tr><th>代號</th><th>名稱</th><th>狀態</th><th>說明</th></tr></thead><tbody>${m.unconfirmed.map(u => `<tr><td class="tk">${esc(u.ticker)}</td><td>${esc(u.name)}</td><td><span class="tag n">未確認</span></td><td>${esc(u.note)}</td></tr>`).join("")}</tbody></table></div>`;
 
-  h += `<h2>基本面 <span class="tag g">人工維護 ${esc(m.asof || "")}</span></h2><div class="grid c2">${(m.cards || []).map(c => `<div class="card"><h3>${esc(c.title)}</h3>${c.rows ? kv(c.rows) : ul(c.list)}</div>`).join("")}</div>`;
+  h += `<h2>基本面 <span class="tag g">人工維護 ${esc(m.asof || "")}</span></h2><div class="grid c2">${(m.cards || []).map(c => `<div class="card"><h3>${esc(c.title)}</h3>${c.rows ? kv(c.rows) : ul(c.list)}</div>`).join("")}
+    <div class="card"><h3>信用市場</h3>${kv([["5 年期 CDS", has(cr.cds_5y_bp) ? fx(cr.cds_5y_bp) + " bp" : "—"], ["備註", cr.cds_note || "—"], ["信評", cr.rating || "—"], ["債券", cr.bond_note || "—"]])}${cdsBlock(d, cr)}</div></div>`;
 
   h += `<h2>籌碼面</h2><div class="grid c2">
     <div class="card"><h3>股權結構</h3>
@@ -254,6 +262,7 @@ function render(d) {
   document.getElementById("app").innerHTML = h;
   document.getElementById("app").hidden = false;
   Candle.mount(document.getElementById("kline"), kRows, {height: 600, def: 0});
+  bindCds(d);
   document.getElementById("loading").hidden = true;
 }
 
