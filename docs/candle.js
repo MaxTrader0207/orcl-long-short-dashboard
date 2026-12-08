@@ -126,6 +126,14 @@
         return `<text x="${tx}" y="${(y(v) + dy).toFixed(1)}" fill="#e6edf3" font-size="11" text-anchor="${right ? "start" : "end"}">${anchorUp ? "高" : "低"} ${f2(v)}</text>`;
       };
       g += mark(ih, R[ih][2], -4, true) + mark(il, R[il][3], 13, false);
+      // 參考價位：opt.levels = [{v, label, color}]
+      (opt.levels || []).forEach((lv, k) => {
+        if (lv.v == null) return;
+        const inside = lv.v >= lo && lv.v <= hi, yy = inside ? y(lv.v) : (lv.v > hi ? T + 7 + k * 13 : T + pH - 5 - k * 13);
+        if (inside) g += `<line x1="${L}" x2="${W - RT}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="${lv.color}" stroke-width="1.2" stroke-dasharray="6 4" opacity=".9"/>`;
+        const txt = (inside ? "" : lv.v > hi ? "↑ " : "↓ ") + lv.label;
+        g += `<text x="${L + 4}" y="${(inside ? yy - 4 : yy + 4).toFixed(1)}" fill="${lv.color}" font-size="11" font-weight="700" paint-order="stroke" stroke="#161c26" stroke-width="3">${txt}</text>`;
+      });
       // 最新收盤價標籤
       const lc = R[N - 1][4], lcol = colOf(rows[rows.length - 2]?.[4] ?? R[N - 1][1], lc), ly = Math.min(Math.max(y(lc), T + 8), T + pH - 8);
       g += `<line x1="${L}" x2="${W - RT}" y1="${y(lc).toFixed(1)}" y2="${y(lc).toFixed(1)}" stroke="${lcol}" stroke-dasharray="3 3" opacity=".7"/>
@@ -245,6 +253,105 @@
     if (window.ResizeObserver) { let w0 = -1, t; new ResizeObserver(() => { const w = box.clientWidth; if (Math.abs(w - w0) > 2) { w0 = w; clearTimeout(t); t = setTimeout(draw, 60); } }).observe(box); }
   }
 
+  // 多序列比較（同一組日期）：Candle.multi(容器, 日期陣列, [{name, values, color, bold}], {height, base})
+  function multi(el, dates, series, opt = {}) {
+    series = (series || []).filter(s => s.values && s.values.some(v => v != null));
+    if (!dates || dates.length < 2 || !series.length) { el.innerHTML = '<div style="color:#93a1b3;padding:16px;text-align:center">尚無資料</div>'; return; }
+    const H = opt.height || 240, base = opt.base ?? 100;
+    el.innerHTML = '<div class="kc"><div class="mc-info"></div><div class="kc-svg"></div></div>';
+    const info = el.querySelector(".mc-info"), box = el.querySelector(".kc-svg");
+    let hover = null, timer = null, geo = null;
+    function show(i) {
+      const ord = series.map(s => [s, s.values[i]]).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]);
+      info.innerHTML = `<b class="mc-d">${dates[i].replace(/-/g, "/")}</b>` + ord.map(([s, v]) => { const r = v - base;
+        return `<span style="${s.bold ? "font-weight:800" : ""}"><i style="background:${s.color}"></i>${s.name} <b style="color:${r > 0 ? UP : r < 0 ? DN : FLAT}">${r > 0 ? "+" : ""}${r.toFixed(1)}%</b></span>`; }).join("");
+      const gx = box.querySelector(".kc-x"); if (!gx || !geo) return;
+      if (hover == null) { gx.style.display = "none"; return; }
+      gx.style.display = ""; const xx = geo.x(i); gx.querySelector("line").setAttribute("x1", xx); gx.querySelector("line").setAttribute("x2", xx);
+    }
+    function draw() {
+      const W = Math.round(box.clientWidth); if (W < 50) return;
+      const L = 4, RT = 40, T = 10, B = 20, pH = H - T - B, N = dates.length;
+      let lo = Infinity, hi = -Infinity; series.forEach(s => s.values.forEach(v => { if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }));
+      lo = Math.min(lo, base); hi = Math.max(hi, base); const pad = (hi - lo) * 0.05 || 1; lo -= pad; hi += pad;
+      const x = i => L + i * (W - L - RT) / (N - 1), y = v => T + (hi - v) * pH / (hi - lo);
+      let g = ""; const tk = nice(lo, hi, 4);
+      for (let v = Math.ceil(lo / tk) * tk; v <= hi; v += tk) g += `<line x1="${L}" x2="${W - RT}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${v === base ? "#93a1b3" : "#2a3443"}" ${v === base ? 'stroke-dasharray="4 3"' : ""}/><text x="${W - RT + 5}" y="${(y(v) + 4).toFixed(1)}" fill="#93a1b3" font-size="11">${Math.round(v)}</text>`;
+      let lastX = -1e9; dates.forEach((d, i) => { if (i && d.slice(5, 7) !== dates[i - 1].slice(5, 7) && x(i) - lastX > 50) { lastX = x(i);
+        g += `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${T + pH}" stroke="#2a3443" stroke-dasharray="2 4"/><text x="${x(i)}" y="${H - 4}" fill="#93a1b3" font-size="11" text-anchor="middle">${+d.slice(5, 7)}月</text>`; } });
+      series.slice().sort((a, b) => (a.bold ? 1 : 0) - (b.bold ? 1 : 0)).forEach(s => {
+        const pts = []; s.values.forEach((v, i) => { if (v != null) pts.push(x(i).toFixed(1) + "," + y(v).toFixed(1)); });
+        g += `<polyline points="${pts.join(" ")}" fill="none" stroke="${s.color}" stroke-width="${s.bold ? 2.8 : 1.5}" opacity="${s.bold ? 1 : .85}" stroke-linejoin="round"/>`;
+      });
+      g += `<g class="kc-x" style="display:none"><line y1="${T}" y2="${T + pH}" stroke="#e6edf3" stroke-dasharray="3 3" opacity=".6"/></g><rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
+      box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${opt.label || "比較走勢"}">${g}</svg>`;
+      geo = {x};
+      const svg = box.querySelector("svg"); svg.style.touchAction = "pan-y";
+      const at = e => { const rc = svg.getBoundingClientRect(), px = (e.clientX - rc.left) * W / rc.width; return Math.max(0, Math.min(N - 1, Math.round((px - L) / (W - L - RT) * (N - 1)))); };
+      const on = e => { clearTimeout(timer); hover = at(e); show(hover); }, off = () => { hover = null; show(N - 1); };
+      svg.addEventListener("pointerdown", on);
+      svg.addEventListener("pointermove", e => { if (e.pointerType === "mouse" || e.buttons || hover != null) on(e); });
+      svg.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") off(); });
+      svg.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") { clearTimeout(timer); timer = setTimeout(off, 3000); } });
+      show(hover ?? N - 1);
+    }
+    draw();
+    if (window.ResizeObserver) { let w0 = -1, t; new ResizeObserver(() => { const w = box.clientWidth; if (Math.abs(w - w0) > 2) { w0 = w; clearTimeout(t); t = setTimeout(draw, 60); } }).observe(box); }
+  }
+
+  // 各履約價未平倉：Call 往上（紅）、Put 往下（綠），標示現價與 Max Pain。Candle.oi(容器, chain, {height})
+  function oi(el, ch, opt = {}) {
+    if (!ch || !ch.strikes || !ch.strikes.length) { el.innerHTML = '<div style="color:#93a1b3;padding:16px;text-align:center">尚無未平倉資料</div>'; return; }
+    const H = opt.height || 240, K = ch.strikes, C = ch.call_oi, P = ch.put_oi;
+    el.innerHTML = '<div class="kc"><div class="mc-info"></div><div class="kc-svg"></div></div>';
+    const info = el.querySelector(".mc-info"), box = el.querySelector(".kc-svg");
+    let hover = null, timer = null, geo = null;
+    const fk = v => v >= 1e4 ? (v / 1e4).toFixed(2) + " 萬" : Math.round(v).toLocaleString();
+    function show(i) {
+      info.innerHTML = i == null ? `<span class="mute">點選長條查看各履約價未平倉</span>`
+        : `<b class="mc-d">履約價 $${K[i]}</b><span>Call <b style="color:${UP}">${fk(C[i])} 口</b></span><span>Put <b style="color:${DN}">${fk(P[i])} 口</b></span><span>P/C <b>${C[i] ? (P[i] / C[i]).toFixed(2) : "—"}</b></span>`;
+      const hl = box.querySelector(".oi-hl"); if (!hl || !geo) return;
+      if (i == null) { hl.style.display = "none"; return; }
+      hl.style.display = ""; hl.setAttribute("x", geo.x(i) - geo.bw / 2 - 1);
+    }
+    function draw() {
+      const W = Math.round(box.clientWidth); if (W < 50) return;
+      const L = 4, RT = 44, T = 12, B = 22, mid = T + (H - T - B) / 2, half = (H - T - B) / 2 - 2, N = K.length;
+      const mx = Math.max(...C, ...P) || 1, step = (W - L - RT) / N, bw = Math.max(2, step * 0.72);
+      const x = i => L + step * (i + 0.5), kx = k => { // 依價格內插 x 座標
+        if (k <= K[0]) return x(0); if (k >= K[N - 1]) return x(N - 1);
+        const j = K.findIndex(v => v >= k); const a = K[j - 1], b = K[j]; return x(j - 1) + (k - a) / (b - a) * step; };
+      let g = `<line x1="${L}" x2="${W - RT}" y1="${mid}" y2="${mid}" stroke="#2a3443"/>`;
+      [[mx, "Call"], [mx, "Put"]].forEach(([v, t], k) => g += `<text x="${W - RT + 5}" y="${k ? mid + half : T + 8}" fill="#93a1b3" font-size="10.5">${fk(v)}</text>`);
+      g += `<text x="${W - RT + 5}" y="${mid - 4}" fill="${UP}" font-size="10.5">Call</text><text x="${W - RT + 5}" y="${mid + 12}" fill="${DN}" font-size="10.5">Put</text>`;
+      g += `<rect class="oi-hl" y="${T}" width="${bw + 2}" height="${half * 2 + 4}" fill="#e6edf3" opacity=".08" style="display:none"/>`;
+      K.forEach((k, i) => {
+        const hc = C[i] / mx * half, hp = P[i] / mx * half, xx = (x(i) - bw / 2).toFixed(1);
+        if (hc > 0) g += `<rect x="${xx}" y="${(mid - hc).toFixed(1)}" width="${bw.toFixed(1)}" height="${hc.toFixed(1)}" fill="${UP}" opacity="${k === ch.call_wall ? 1 : .6}"/>`;
+        if (hp > 0) g += `<rect x="${xx}" y="${mid}" width="${bw.toFixed(1)}" height="${hp.toFixed(1)}" fill="${DN}" opacity="${k === ch.put_wall ? 1 : .6}"/>`;
+      });
+      // X 軸：約每 6 個履約價標一次
+      const every = Math.max(1, Math.ceil(N / Math.max(4, Math.floor((W - RT) / 46))));
+      K.forEach((k, i) => { if (i % every === 0) g += `<text x="${x(i)}" y="${H - 5}" fill="#93a1b3" font-size="10.5" text-anchor="middle">${k}</text>`; });
+      const vline = (k, col, lab, top) => { if (k == null) return ""; const xx = kx(k), right = xx > (W - RT) * 0.62;
+        return `<line x1="${xx}" x2="${xx}" y1="${T}" y2="${T + half * 2 + 4}" stroke="${col}" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${right ? xx - 4 : xx + 4}" y="${top}" fill="${col}" font-size="11" font-weight="700" text-anchor="${right ? "end" : "start"}" paint-order="stroke" stroke="#161c26" stroke-width="3">${lab}</text>`; };
+      g += vline(ch.spot, "#58a6ff", `現價 ${(+ch.spot).toFixed(2)}`, T + 10) + vline(ch.max_pain, "#f0b429", `Max Pain ${ch.max_pain}`, T + 24);
+      g += `<rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
+      box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="各履約價未平倉量">${g}</svg>`;
+      geo = {x, bw};
+      const svg = box.querySelector("svg"); svg.style.touchAction = "pan-y";
+      const at = e => { const rc = svg.getBoundingClientRect(), px = (e.clientX - rc.left) * W / rc.width; return Math.max(0, Math.min(N - 1, Math.floor((px - L) / step))); };
+      const on = e => { clearTimeout(timer); hover = at(e); show(hover); }, off = () => { hover = null; show(null); };
+      svg.addEventListener("pointerdown", on);
+      svg.addEventListener("pointermove", e => { if (e.pointerType === "mouse" || e.buttons || hover != null) on(e); });
+      svg.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") off(); });
+      svg.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") { clearTimeout(timer); timer = setTimeout(off, 3000); } });
+      show(hover);
+    }
+    draw();
+    if (window.ResizeObserver) { let w0 = -1, t; new ResizeObserver(() => { const w = box.clientWidth; if (Math.abs(w - w0) > 2) { w0 = w; clearTimeout(t); t = setTimeout(draw, 60); } }).observe(box); }
+  }
+
   // 沒有 OHLC 時，以收盤價序列退化成 K 棒（開＝前一日收盤）
   function fromCloses(h) {
     return (h || []).map((p, i, a) => { const o = i ? a[i - 1][1] : p[1]; return [p[0], o, Math.max(o, p[1]), Math.min(o, p[1]), p[1], null]; });
@@ -267,6 +374,9 @@
 .kc-info em{font-style:normal;color:#93a1b3;margin-right:4px}
 .kc-info .kc-d{font-weight:700;padding:6px 10px;background:#1d2531}
 .lc-info{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:12.5px;font-variant-numeric:tabular-nums;margin-bottom:6px;min-height:20px}
+.mc-info{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12.5px;font-variant-numeric:tabular-nums;margin-bottom:6px;min-height:20px;align-items:center}
+.mc-info .mc-d{width:100%}
+.mc-info i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:3px}
 .cds-d{margin-top:12px;border-top:1px solid #2a3443}
 .cds-d>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;font-size:14px;color:#e6edf3}
 .cds-d>summary::-webkit-details-marker{display:none}
@@ -277,5 +387,5 @@
 .kc-svg{width:100%;overflow:hidden}.kc-svg svg{display:block;cursor:crosshair}`;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
-  window.Candle = {mount, fromCloses, line};
+  window.Candle = {mount, fromCloses, line, multi, oi};
 })();

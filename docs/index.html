@@ -117,6 +117,7 @@ footer ul{padding-left:18px;margin:0}
   .summary{grid-template-columns:1fr}.px{text-align:left}.px .big{font-size:28px}h1{font-size:19px}}
 </style>
 <script src="candle.js"></script>
+<script src="sections.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -259,6 +260,12 @@ function render(d) {
     ${kpi("成交量", has(q.volume) ? fx(q.volume / 1e6, 1) + "M" : "—", has(volx) ? `均量 ${fx(q.avg_volume / 1e6, 1)}M（${fx(volx, 1)} 倍）` : "")}
   </div>
 
+  <h2>財報與選擇權 <span class="tag g">自動更新</span></h2>
+  <div class="grid c2">
+    <div class="card"><h3>財報預期波動 vs 過去實際反應</h3>${S.earnings(d)}</div>
+    <div class="card"><h3>Max Pain 與 Put／Call 牆</h3>${S.maxPain(d)}</div>
+  </div>
+
   <h2>多空總表（一覽）</h2>
   <div class="summary">
     <div class="side l"><h3>▲ 做多工具</h3><ul>
@@ -275,10 +282,12 @@ function render(d) {
   </div>
 
   <h2 class="l">做多標的明細</h2>${instTable(longs, ne.long, "long")}
-  <h2 class="s">做空標的明細</h2>${instTable(shorts, ne.short, "short")}`;
+  <h2 class="s">做空標的明細</h2>${instTable(shorts, ne.short, "short")}
+  <h2>槓桿／反向 ETF 實際追蹤（近 1 個月）</h2><div class="card">${S.lev(d)}</div>`;
 
   const kRows = (d.ohlc && d.ohlc.length) ? d.ohlc : Candle.fromCloses(d.history);
   h += `<h2>近 1 年日 K 線與技術指標 <span class="tag g">紅漲綠跌</span>${d.ohlc && d.ohlc.length ? "" : ' <span class="tag n">K 線資料待下次更新，暫以收盤價繪製</span>'}</h2><div class="card"><div id="kline"></div></div>`;
+  h += `<h2>相關股比較 <span class="tag g">自動更新</span></h2><div class="card">${S.peers(d)}</div>`;
   if ((m.unconfirmed || []).length) h += `<h2 class="n">收益型／尚未確認上市</h2><div class="tblwrap"><table style="min-width:520px"><thead><tr><th>代號</th><th>名稱</th><th>狀態</th><th>說明</th></tr></thead><tbody>${m.unconfirmed.map(u => `<tr><td class="tk">${esc(u.ticker)}</td><td>${esc(u.name)}</td><td><span class="tag n">未確認</span></td><td>${esc(u.note)}</td></tr>`).join("")}</tbody></table></div>`;
 
   h += `<h2>基本面 <span class="tag g">人工維護 ${esc(m.asof || "")}</span></h2><div class="grid c2">${(m.cards || []).map(c => `<div class="card"><h3>${esc(c.title)}</h3>${c.rows ? kv(c.rows) : ul(c.list)}</div>`).join("")}
@@ -308,6 +317,7 @@ function render(d) {
     </div>
   </div>`;
 
+  h += `<div class="card" style="margin-top:10px"><h3>空單餘額歷史（近 2 年）</h3>${S.shortHist(d)}</div>`;
   const th = m.thesis || {};
   h += `<h2>多空論點對照 <span class="tag g">人工維護</span></h2><div class="summary">
     <div class="side l"><h3>▲ 多方論點</h3>${ul(th.long)}</div><div class="side s"><h3>▼ 空方論點</h3>${ul(th.short)}</div></div>
@@ -319,7 +329,8 @@ function render(d) {
   </ul></footer>`;
   document.getElementById("app").innerHTML = h;
   document.getElementById("app").hidden = false;
-  Candle.mount(document.getElementById("kline"), kRows, {height: 600, def: 0});
+  Candle.mount(document.getElementById("kline"), kRows, {height: 600, def: 0, levels: S.levels(d)});
+  S.mountMaxPain(d); S.mountPeers(d, 280); S.mountShort(d);
   bindCds(d);
   document.getElementById("loading").hidden = true;
 }

@@ -157,12 +157,14 @@ nav.tb button.on[data-p=ov],nav.tb button.on[data-p=fu],nav.tb button.on[data-p=
 .fresh.warn{background:var(--neubg);border-color:var(--neu);color:var(--neu)}
 .fresh.bad{background:var(--longbg);border-color:var(--long);color:var(--long)}
 .fresh.ok{background:var(--panel2);border-color:var(--line);color:var(--mute);font-size:12px}
+.mp b{font-size:17px}.mp>div{padding:7px 8px}
 #loading{padding:60px 20px;text-align:center;color:var(--mute)}
 .toast{position:fixed;left:50%;bottom:calc(74px + var(--bot));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:7px 14px;font-size:13px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 @media(min-width:700px){main,.hd .in{max-width:640px;margin:0 auto}}
 </style>
 <script src="../candle.js"></script>
+<script src="../sections.js"></script>
 </head>
 <body>
 <header class="hd" id="hd"><div class="in">
@@ -283,9 +285,11 @@ function pageOverview(d) {
     ${chip("選擇權", has(op.pc_oi) ? `P/C ${fx(op.pc_oi)}` : "—", `未平倉 ${has(op.total_oi) ? wan(op.total_oi) + "口" : "—"}｜${esc(md(op.asof))}`, "var(--accent)")}
     ${chip("成交量", has(q.volume) ? fx(q.volume / 1e6, 1) + "M" : "—", has(volx) ? `均量 ${fx(volx, 1)} 倍` : "", "#5b6677")}
   </div>
+  <h2>財報預期波動</h2><div class="card">${S.earnings(d, true)}</div>
   <h2>近期焦點</h2><div class="card"><ul class="tl">${(m.focus || []).map(f => `<li><span class="d">${esc(f.date)}</span><span class="tag ${tagc(f.tag)}">${esc(f.tag)}</span><div>${esc(f.text)}</div></li>`).join("")}</ul></div>
   <h2>日 K 線與技術指標 <span class="tag g">紅漲綠跌</span></h2><div class="card" style="padding:12px 10px">
     <div id="kline"></div><div class="mute" style="font-size:12px;margin-top:6px">在圖上按住左右滑動，可查看每日開高低收與成交量${d.ohlc && d.ohlc.length ? "" : "（K 線資料待下次更新，暫以收盤價繪製）"}</div></div>
+  <h2>相關股比較</h2><div class="card">${S.peers(d, true)}</div>
   <h2>估值</h2><div class="card">${kv([
     ["市值", big(q.market_cap)], ["本益比（TTM）", has(q.pe) ? fx(q.pe, 1) + "x" : "—"], ["EPS（TTM）", fx(q.eps)],
     ["股價營收比", fx(q.ps)], ["殖利率", has(q.div_yield) ? fx(q.div_yield) + "%" : "—"],
@@ -295,7 +299,8 @@ function pageOverview(d) {
   <div class="side s"><h3>▼ 空方</h3>${ul(th.short)}</div>
   ${foot(d)}`;
   $("#p-ov").innerHTML = h;
-  Candle.mount($("#kline"), kRows, {height: 500, def: 2});
+  Candle.mount($("#kline"), kRows, {height: 500, def: 2, levels: S.levels(d)});
+  S.mountPeers(d, 240);
 }
 
 // ---------- 分頁：做多／做空 ----------
@@ -321,6 +326,7 @@ function pageSide(d, side) {
   let h = `<div class="tools">${seg("f", [["all", "全部"], ["direct", "直接曝險"], ["indirect", "間接 ETF"]], st.f)}${seg("s", [["vol", "依成交量"], ["aum", "依規模"], ["chg", "依漲跌幅"]], st.s)}</div>`;
   h += `<div class="mute" style="font-size:12.5px;margin:0 2px 8px">${list.length} 檔 ETF／現股，點卡片看規模、費用率與風險</div>`;
   h += list.map(i => card(i, true)).join("") || '<div class="empty">此篩選下沒有標的</div>';
+  if (st.f !== "indirect") { const lv = S.lev(d, side, true); if (lv) h += `<h2>${side === "long" ? "槓桿" : "反向"} ETF 實際追蹤（近 1 個月）</h2><div class="card">${lv}</div>`; }
   if (st.f !== "indirect" && ne.length) h += `<h2>其他工具（非 ETF）</h2>` + ne.map(i => card(i, false)).join("");
   if (side === "long" && (m.unconfirmed || []).length) h += `<h2>尚未確認上市 <span class="tag n">未確認</span></h2>` + m.unconfirmed.map(u => `<div class="card"><b>${esc(u.ticker)}</b>　<span class="mute">${esc(u.name)}</span><div style="margin-top:6px;font-size:13.5px">${esc(u.note)}</div></div>`).join("");
   h += `<div class="foot">槓桿／反向單一個股 ETF 以「單日」報酬為目標，持有超過一天會因複利偏離倍數。</div>`;
@@ -347,11 +353,13 @@ function pageChips(d) {
   const siChg = has(sh.shares) && sh.prior_shares ? (sh.shares / sh.prior_shares - 1) * 100 : null;
   const cp = has(op.call_oi) && has(op.put_oi) && (op.call_oi + op.put_oi) ? op.call_oi / (op.call_oi + op.put_oi) * 100 : null;
   const f13 = (m.cards || []).find(c => /13F/.test(c.title));
-  let h = `<h2 style="margin-top:4px">空單 <span class="tag g">${esc(md(sh.asof))} 結算</span></h2><div class="card">${kv([
+  let h = `<h2 style="margin-top:4px">Max Pain 與 Put／Call 牆</h2><div class="card">${S.maxPain(d)}</div>`;
+  h += `<h2>空單 <span class="tag g">${esc(md(sh.asof))} 結算</span></h2><div class="card">${kv([
     ["空單餘額", `${wan(sh.shares)}股`], ["較前期", `<span class="${cls(siChg)}">${pct(siChg, 1)}</span>`, 1],
     ["佔自由流通", has(sh.pct_float) ? fx(sh.pct_float) + "%" : "—"], ["佔流通在外", has(sh.pct_out) ? fx(sh.pct_out) + "%" : "—"],
     ["回補天數", has(sh.days_to_cover) ? fx(sh.days_to_cover) + " 天" : "—"]])}
     <div class="note" style="margin-top:12px;font-size:13.5px;background:var(--panel2);border-radius:10px;padding:9px 11px">${has(sh.days_to_cover) && sh.days_to_cover < 3 ? "回補天數低，軋空條件不足" : "回補天數偏高，留意軋空風險"}</div></div>`;
+  h += `<h2>空單餘額歷史</h2><div class="card">${S.shortHist(d)}</div>`;
   h += `<h2>選擇權 <span class="tag g">${esc(md(op.asof))}</span></h2><div class="card">
     ${has(cp) ? `<div class="bar"><i style="width:${cp}%;background:var(--long)"></i><i style="width:${100 - cp}%;background:var(--short)"></i></div><div class="legend"><span style="--c:var(--long)">Call ${fx(cp, 0)}%</span><span style="--c:var(--short)">Put ${fx(100 - cp, 0)}%</span></div>` : ""}
     ${kv([["總未平倉", has(op.total_oi) ? wan(op.total_oi) + "口" : "—"], ["Put/Call（未平倉）", fx(op.pc_oi)], ["Put/Call（成交量）", fx(op.pc_vol)], ["價平 IV", has(op.atm_iv) ? fx(op.atm_iv, 1) + "%" : "—"]])}</div>`;
@@ -361,6 +369,7 @@ function pageChips(d) {
     ${(o.top_holders || []).length ? `<h3 style="margin-top:6px">前大機構股東</h3>` + kv(o.top_holders.map(t => [t.name, fx(t.pct, 2) + "%"])) : ""}</div>`;
   if (f13) h += `<h2>${esc(f13.title)} <span class="tag g">人工</span></h2><div class="card">${ul(f13.list)}</div>`;
   $("#p-ch").innerHTML = h + foot(d);
+  S.mountMaxPain(d); S.mountShort(d);
 }
 
 function foot(d) {
