@@ -92,6 +92,13 @@ footer ul{padding-left:18px;margin:0}
 .grp>b{display:block;margin-bottom:2px}
 .grp>ul{margin:0 0 6px;padding-left:20px}
 .grp>ul>li{margin:2px 0;font-variant-numeric:tabular-nums}
+.ot tr.mx-c td{background:var(--longbg)}.ot tr.mx-p td{background:var(--shortbg)}
+.ot tr.mx-c td:first-child{box-shadow:inset 3px 0 0 var(--long)}.ot tr.mx-p td:first-child{box-shadow:inset 3px 0 0 var(--short)}
+.ot td:first-child{padding-left:8px}.ot td:last-child{padding-right:8px}.ot th:first-child{padding-left:8px}.ot th:last-child{padding-right:8px}
+.mx-tag{display:block;font-size:10.5px;font-weight:600;color:var(--mute);margin-top:1px}
+.ot-legend{display:flex;gap:12px;font-size:11.5px;color:var(--mute);margin-top:8px}
+.ot-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.ot-legend .mx-c::before{background:var(--longbg);box-shadow:inset 3px 0 0 var(--long)}.ot-legend .mx-p::before{background:var(--shortbg);box-shadow:inset 3px 0 0 var(--short)}
 #loading{padding:40px;text-align:center;color:var(--mute)}
 @media(max-width:860px){.top{grid-template-columns:1fr}}
 @media(max-width:640px){
@@ -134,10 +141,13 @@ const hl = x => { const i = x.indexOf("："), mk = t => esc(t).replace(/\*\*(.+?
 // 最大未平倉合約表：市值 = 未平倉口數 × 最後成交價 × 100 股
 const optTable = op => { const t = op.top || []; if (!t.length) return '<div class="mute">—</div>';
   const mv = x => has(x.oi) && has(x.last) ? x.oi * x.last * 100 : null, tot = t.reduce((s, x) => s + (mv(x) || 0), 0);
-  return `<table class="ot"><thead><tr><th>合約</th><th>未平倉</th><th>收盤</th><th>市值</th></tr></thead><tbody>${t.map(x => `<tr>
-    <td>$${fx(x.strike, 0)} <span class="${x.type === "Call" ? "up" : "dn"}">${x.type}</span></td>
+  // 標出市值最大的 Call 與 Put
+  const best = ty => t.filter(x => x.type === ty && mv(x)).sort((a, b) => mv(b) - mv(a))[0], bc = best("Call"), bp = best("Put");
+  return `<table class="ot"><thead><tr><th>合約</th><th>未平倉</th><th>收盤</th><th>市值</th></tr></thead><tbody>${t.map(x => `<tr class="${x === bc ? "mx-c" : x === bp ? "mx-p" : ""}">
+    <td>$${fx(x.strike, 0)} <span class="${x.type === "Call" ? "up" : "dn"}">${x.type}</span>${x === bc || x === bp ? `<span class="mx-tag">${x.type} 市值最大</span>` : ""}</td>
     <td class="${x.type === "Call" ? "up" : "dn"}">${fx(x.oi / 1e4, 2)} 萬口</td><td>${usd(x.last)}</td><td><b>${big(mv(x))}</b></td></tr>`).join("")}</tbody>
     <tfoot><tr><td colspan="3">合計市值</td><td><b>${big(tot)}</b></td></tr></tfoot></table>
+    <div class="ot-legend"><span class="mx-c">Call 市值最大</span><span class="mx-p">Put 市值最大</span></div>
     <div class="ot-note">市值＝未平倉口數 × 最後成交價 × 100 股；成交價為該合約最後一筆成交，冷門合約可能不是當日價格。</div>`; };
 // CDS 近 1 年走勢（預設摺疊，首次展開才繪圖）
 const cdsBlock = (d, cr) => { const h = d.cds_history || [];
