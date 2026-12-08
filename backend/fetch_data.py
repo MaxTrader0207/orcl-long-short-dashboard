@@ -23,6 +23,8 @@ import extras  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "data" / "data.json"
+OI_HIST = ROOT / "docs" / "data" / "oi_history.json"
+OI_KEEP_DAYS = 45
 CFG_INSTRUMENTS = ROOT / "config" / "instruments.json"
 CFG_MANUAL = ROOT / "config" / "manual.json"
 CFG_ANALYSIS = ROOT / "config" / "analysis.json"
@@ -154,6 +156,30 @@ def fetch_underlying(yf) -> dict:
     return res
 
 
+_SNAP: dict = {}
+
+
+def snap_chain(c, p) -> dict:
+    """單一到期日的各履約價未平倉、最後成交價與成交量（供每日快照比較變化）。"""
+    def side(df):
+        return {str(num(r["strike"])): [int(num(r["openInterest"]) or 0), num(r["lastPrice"]), int(num(r["volume"]) or 0)]
+                for _, r in df.iterrows()}
+    return {"call": side(c), "put": side(p)}
+
+
+def save_oi_snapshot(session: str, spot) -> str | None:
+    """把今天的各到期日未平倉存成一天的快照（以美股交易日為鍵），保留近 OI_KEEP_DAYS 天。"""
+    if not _SNAP:
+        return None
+    hist = load(OI_HIST, {"snapshots": {}})
+    hist.setdefault("snapshots", {})[session] = {"spot": spot, "expiries": dict(_SNAP),
+                                                "saved_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    keep = sorted(hist["snapshots"])[-OI_KEEP_DAYS:]
+    hist["snapshots"] = {k: hist["snapshots"][k] for k in keep}
+    OI_HIST.write_text(json.dumps(hist, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return session
+
+
 def fetch_options(tk, spot) -> dict:
     """彙總全部到期日的 Call/Put 未平倉與成交量，並列出未平倉最大的到期日前幾大合約。"""
     call_oi = put_oi = call_vol = put_vol = 0.0
@@ -170,6 +196,10 @@ def fetch_options(tk, spot) -> dict:
         call_vol += c["volume"].fillna(0).sum()
         put_vol += p["volume"].fillna(0).sum()
         per_exp[exp] = (coi + poi, c, p)
+    _SNAP.clear()
+    for e2, (_, c2, p2) in per_exp.items():
+        if e2 <= (datetime.now(timezone.utc) + timedelta(days=70)).strftime("%Y-%m-%d"):
+            _SNAP[e2] = snap_chain(c2, p2)
     # Yahoo 在美股開盤前會把未平倉量歸零；數字不合理時視為沒抓到，沿用上一版
     if not per_exp or call_oi + put_oi < 10000 or call_oi == 0 or put_oi == 0:
         return {}
@@ -403,6 +433,11 @@ def main() -> int:
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    if not offline and market.get("options"):
+        # Yahoo 的未平倉為前一交易日 OCC 結算值，因此以最近收盤日為快照日期
+        saved = save_oi_snapshot(expected, data.get("quote", {}).get("price"))
+        if saved:
+            print(f"oi snapshot saved for {saved}: {len(_SNAP)} expiries")
     print(f"wrote {OUT.relative_to(ROOT)}  instruments={len(data['instruments'])}  errors={len(errors)}")
     for e in errors:
         print("  !", e)
