@@ -55,6 +55,7 @@ h2 .tag{font-weight:500}
 .next .tx b{display:block;color:var(--neu)}
 
 .concl .hl{color:var(--long);font-weight:700}
+.concl .kw{text-decoration:underline;text-decoration-color:var(--neu);text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-skip-ink:none}
 ol.concl{margin:0;padding-left:20px}
 ol.concl li{margin:0 0 8px} ol.concl li:last-child{margin:0}
 .tl{list-style:none;margin:0;padding:0}
@@ -186,8 +187,8 @@ const kv = (rows, c = "") => '<dl class="kv ' + c + '">' + rows.map(r => `<dt>${
 const ul = a => '<ul class="pl">' + (a || []).map(x => `<li>${esc(x)}</li>`).join("") + "</ul>";
 const toast = t => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 1600); };
 
-// 結論：「：」前的標題與 **…** 標記的重點以紅字顯示
-const hl = x => { const i = x.indexOf("："), mk = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="hl">$1</b>');
+// 結論：「：」前的標題為紅字，內容中 **…** 標記的關鍵字加黃色底線
+const hl = x => { const i = x.indexOf("："), mk = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<span class="kw">$1</span>');
   return i > 0 ? `<b class="hl">${esc(x.slice(0, i))}</b>：${mk(x.slice(i + 1))}` : mk(x); };
 let D = null;
 const UI = {long: {f: "all", s: "vol"}, short: {f: "all", s: "vol"}};

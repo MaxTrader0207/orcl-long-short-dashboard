@@ -66,6 +66,7 @@ footer ul{padding-left:18px;margin:0}
 .wrap{overflow-x:hidden}
 .top h3{font-size:15px;margin:0 0 10px}
 .concl .hl{color:var(--long);font-weight:700}
+.concl .kw{text-decoration:underline;text-decoration-color:var(--neu);text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-skip-ink:none}
 .tl{list-style:none;margin:0;padding:0}
 .tl li{display:grid;grid-template-columns:54px 1fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
 .tl li:last-child{border-bottom:none;padding-bottom:0}
@@ -115,8 +116,8 @@ const kpi = (lab, val, sub, c = "") => `<div class="card kpi"><div class="lab">$
 const ul = a => "<ul>" + (a || []).map(x => `<li>${esc(x)}</li>`).join("") + "</ul>";
 const kv = rows => '<dl class="kv">' + rows.map(r => `<dt>${esc(r[0])}</dt><dd>${r[2] ? r[1] : esc(r[1])}</dd>`).join("") + "</dl>";
 
-// 結論：「：」前的標題與 **…** 標記的重點以紅字顯示
-const hl = x => { const i = x.indexOf("："), mk = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="hl">$1</b>');
+// 結論：「：」前的標題為紅字，內容中 **…** 標記的關鍵字加黃色底線
+const hl = x => { const i = x.indexOf("："), mk = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<span class="kw">$1</span>');
   return i > 0 ? `<b class="hl">${esc(x.slice(0, i))}</b>：${mk(x.slice(i + 1))}` : mk(x); };
 // ---------- 區塊 ----------
 function instTable(list, extra, side) {
