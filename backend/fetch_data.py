@@ -17,6 +17,9 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from backup_sources import backup_daily, last_closed_session, sessions_behind  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "data" / "data.json"
 CFG_INSTRUMENTS = ROOT / "config" / "instruments.json"
@@ -220,13 +223,64 @@ def fetch_cds_history() -> list:
     return out
 
 
+def patch_underlying(market: dict, expected: str, notes: list, errors: list) -> None:
+    """Yahoo 的 ORCL 缺最新交易日時，用備援來源補上較新的日線，並重算報價欄位。"""
+    q = market.get("quote") or {}
+    if sessions_behind(q.get("asof"), expected) == 0:
+        return
+    try:
+        rows, src = backup_daily(UNDERLYING)
+    except Exception as e:  # noqa: BLE001
+        errors.append(f"{UNDERLYING} 備援來源也無法取得：{e}")
+        return
+    ohlc = market.get("ohlc") or []
+    last = ohlc[-1][0] if ohlc else (q.get("asof") or "")
+    new = [r for r in rows if r[0] > last and r[0] <= expected]
+    if not new:
+        notes.append(f"{UNDERLYING}：備援來源（{src}）也尚無 {expected} 資料")
+        return
+    ohlc.extend([[r[0]] + [round(v, 2) if isinstance(v, float) else v for v in r[1:]] for r in new])
+    market["ohlc"] = ohlc
+    hist = market.get("history") or []
+    hist.extend([[r[0], round(r[4], 2)] for r in new])
+    market["history"] = hist[-30:]
+    prev, cur = ohlc[-2][4], ohlc[-1]
+    q.update({"price": cur[4], "prev_close": prev, "change": cur[4] - prev, "change_pct": (cur[4] / prev - 1) * 100,
+              "asof": cur[0], "volume": cur[5] or q.get("volume")})
+    if q.get("low52") is not None:
+        q["low52"] = min(q["low52"], min(r[3] for r in new if r[3]))
+    if q.get("high52") is not None:
+        q["high52"] = max(q["high52"], max(r[2] for r in new if r[2]))
+    if q.get("shares_out"):
+        q["market_cap"] = q["shares_out"] * cur[4]
+    market["quote"] = q
+    notes.append(f"{UNDERLYING}：Yahoo 缺 {', '.join(r[0] for r in new)}，已由 {src} 補上")
+
+
+def patch_instrument(t: str, qd: dict, expected: str, notes: list) -> dict:
+    """單一 ETF 缺最新交易日時以備援來源補價。失敗就維持原樣（之後沿用舊值）。"""
+    if sessions_behind(qd.get("asof"), expected) == 0:
+        return qd
+    try:
+        rows, src = backup_daily(t)
+    except Exception:  # noqa: BLE001
+        return qd
+    rows = [r for r in rows if r[0] <= expected]
+    if len(rows) < 2 or (qd.get("asof") and rows[-1][0] <= qd["asof"]):
+        return qd
+    prev, cur = rows[-2][4], rows[-1]
+    notes.append(f"{t}：由 {src} 補上 {cur[0]}")
+    return {**qd, "price": cur[4], "change": cur[4] - prev, "change_pct": (cur[4] / prev - 1) * 100,
+            "volume": cur[5] or qd.get("volume"), "asof": cur[0], "src": src}
+
+
 def build(market: dict, old: dict, errors: list, source: str) -> dict:
     """把行情資料與 config/ 的設定合併成前端使用的單一 JSON。"""
     meta = load(CFG_INSTRUMENTS, [])
     manual = load(CFG_MANUAL, {})
     old_inst = {i["ticker"]: i for i in old.get("instruments", [])}
     new_inst = market.get("instruments", {})
-    market_keys = ("price", "change", "change_pct", "volume", "aum", "expense", "asof", "price_note")
+    market_keys = ("price", "change", "change_pct", "volume", "aum", "expense", "asof", "price_note", "src")
     instruments = []
     for m in meta:
         t = m["ticker"]
@@ -253,8 +307,10 @@ def build(market: dict, old: dict, errors: list, source: str) -> dict:
 def main() -> int:
     old = load(OUT, {})
     errors: list = []
+    notes: list = []
     market: dict = {}
     offline = "--offline" in sys.argv
+    expected = last_closed_session()
 
     if not offline:
         import yfinance as yf
@@ -263,6 +319,8 @@ def main() -> int:
             market.update(fetch_underlying(yf))
         except Exception as e:  # noqa: BLE001
             errors.append(f"{UNDERLYING} 主資料抓取失敗：{e}")
+        if market.get("quote"):
+            patch_underlying(market, expected, notes, errors)
         try:
             market["cds_history"] = fetch_cds_history()
         except Exception as e:  # noqa: BLE001
@@ -273,6 +331,7 @@ def main() -> int:
             try:
                 q = fetch_quote(yf, t)
                 q.pop("_info", None)
+                q = patch_instrument(t, q, expected, notes)
                 if q.get("price") is None:
                     errors.append(f"{t} 無報價（沿用舊值）")
                 market["instruments"][t] = q
@@ -283,11 +342,23 @@ def main() -> int:
     if offline or not market.get("quote"):  # 沒抓到新行情就不更新時間戳，避免舊資料看起來像新的
         data["updated_at"] = old.get("updated_at", data["updated_at"])
         data["source"] = old.get("source", "seed")
+    # 資料新鮮度：主標的與各 ETF 落後最近收盤日幾個交易日
+    q_asof = data.get("quote", {}).get("asof")
+    lag_inst = {i["ticker"]: sessions_behind(i.get("asof"), expected) for i in data["instruments"] if i.get("price") is not None}
+    data["freshness"] = {
+        "expected": expected, "asof": q_asof, "lag": sessions_behind(q_asof, expected),
+        "stale_instruments": sorted(t for t, n in lag_inst.items() if n >= 1),
+        "notes": notes if not offline else old.get("freshness", {}).get("notes", []),
+        "checked_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"wrote {OUT.relative_to(ROOT)}  instruments={len(data['instruments'])}  errors={len(errors)}")
     for e in errors:
         print("  !", e)
+    for n in notes:
+        print("  ·", n)
+    print(f"freshness: expected={expected} asof={q_asof} lag={data['freshness']['lag']} stale={data['freshness']['stale_instruments']}")
     # 主標的完全沒有資料才視為失敗，讓 Actions 亮紅燈
     return 0 if data.get("quote", {}).get("price") is not None else 1
 

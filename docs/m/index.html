@@ -153,6 +153,10 @@ nav.tb button.on[data-p=ov],nav.tb button.on[data-p=fu],nav.tb button.on[data-p=
 .ot-legend{display:flex;gap:12px;font-size:11.5px;color:var(--mute);margin-top:8px}
 .ot-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .ot-legend .mx-c::before{background:var(--longbg);box-shadow:inset 3px 0 0 var(--long)}.ot-legend .mx-p::before{background:var(--shortbg);box-shadow:inset 3px 0 0 var(--short)}
+.fresh{border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:13px;border:1px solid}
+.fresh.warn{background:var(--neubg);border-color:var(--neu);color:var(--neu)}
+.fresh.bad{background:var(--longbg);border-color:var(--long);color:var(--long)}
+.fresh.ok{background:var(--panel2);border-color:var(--line);color:var(--mute);font-size:12px}
 #loading{padding:60px 20px;text-align:center;color:var(--mute)}
 .toast{position:fixed;left:50%;bottom:calc(74px + var(--bot));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:7px 14px;font-size:13px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
@@ -210,6 +214,29 @@ const toast = t => { const e = $("#toast"); e.textContent = t; e.classList.add("
 // 結論：「：」前的標題為紅字，內容中 **…** 標記的關鍵字加黃色底線
 const hl = x => { const i = x.indexOf("："), mk = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<span class="kw">$1</span>');
   return i > 0 ? `<b class="hl">${esc(x.slice(0, i))}</b>：${mk(x.slice(i + 1))}` : mk(x); };
+// 資料新鮮度提示：後端判斷的落後交易日數 ＋ 瀏覽器端檢查後端是否停擺
+const nyParts = t => { const p = {}; new Intl.DateTimeFormat("en-US", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", weekday: "short"}).formatToParts(t).forEach(x => p[x.type] = x.value); return p; };
+const isWd = s => { const w = new Date(s + "T12:00:00Z").getUTCDay(); return w > 0 && w < 6; };
+const prevDay = s => { const d = new Date(s + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+function lastClosedNY(now = new Date()) {   // 只排除週末；國定假日由後端判斷
+  const p = nyParts(now); let d = `${p.year}-${p.month}-${p.day}`;
+  if (!(isWd(d) && (+p.hour * 60 + +p.minute) >= 990)) { d = prevDay(d); while (!isWd(d)) d = prevDay(d); }
+  return d;
+}
+function freshBanner(d) {
+  const f = d.freshness || {}, q = d.quote || {}, out = [];
+  const checked = f.checked_at || d.updated_at, hrs = (Date.now() - new Date(checked)) / 36e5;
+  const expNow = lastClosedNY(), lastRunFor = f.expected;
+  if (lastRunFor && expNow > lastRunFor && hrs > 6)
+    out.push(["bad", `後端最後一次執行在 ${Math.round(hrs)} 小時前，尚未抓取 ${expNow.slice(5).replace("-", "/")} 收盤；若持續如此請到 GitHub Actions 手動執行`]);
+  if ((f.lag || 0) >= 1)
+    out.push([f.lag >= 2 ? "bad" : "warn", `行情停在 ${esc((q.asof || "—").slice(5).replace("-", "/"))}，落後最近收盤日 ${esc((f.expected || "").slice(5).replace("-", "/"))} 共 ${f.lag} 個交易日（Yahoo 與備援來源都還沒有新資料）`]);
+  if ((f.stale_instruments || []).length && !(f.lag >= 1))
+    out.push(["warn", `以下標的報價較舊：${esc(f.stale_instruments.join("、"))}`]);
+  const nt = (f.notes || []).filter(n => /補上/.test(n));
+  return out.map(([c, t]) => `<div class="fresh ${c}">${c === "bad" ? "⛔" : "⚠"} ${t}</div>`).join("") +
+    (nt.length ? `<div class="fresh ok">ℹ ${esc(nt.join("；"))}</div>` : "");
+}
 // 最大未平倉合約表：市值 = 未平倉口數 × 最後成交價 × 100 股
 const optTable = op => { const t = op.top || []; if (!t.length) return '<div class="mute">—</div>';
   const mv = x => has(x.oi) && has(x.last) ? x.oi * x.last * 100 : null, tot = t.reduce((s, x) => s + (mv(x) || 0), 0);
@@ -244,6 +271,7 @@ function pageOverview(d) {
   const kRows = (d.ohlc && d.ohlc.length) ? d.ohlc : Candle.fromCloses(d.history);
   const th = m.thesis || {};
   let h = "";
+  h += freshBanner(d);
   if (d.errors && d.errors.length) h += `<div class="err">⚠ 本次更新有 ${d.errors.length} 項抓取失敗，已沿用舊值</div>`;
   if (ne && days >= 0) h += `<div class="next"><div class="dd num">${days}<small>天</small></div><div class="tx"><b>下一個催化劑｜${esc(md(ne.date))}</b>${esc(ne.text)}</div></div>`;
   h += `<h2>結論 <span class="tag g">人工 ${esc(md(m.asof))}</span></h2><div class="card"><ol class="concl">${(m.conclusion || []).map(x => `<li>${hl(x)}</li>`).join("")}</ol></div>
