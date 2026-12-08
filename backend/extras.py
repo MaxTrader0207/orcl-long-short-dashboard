@@ -216,6 +216,37 @@ def nasdaq_short_interest(ticker: str) -> list:
     return sorted(out)
 
 
+def finra_short_interest(ticker: str) -> list:
+    """FINRA 公開資料 API（consolidatedShortInterest）：含 NYSE 個股，每月兩次結算。"""
+    import urllib.request
+    body = json.dumps({
+        "compareFilters": [{"compareType": "equal", "fieldName": "symbolCode", "fieldValue": ticker.upper()}],
+        "fields": ["settlementDate", "currentShortPositionQuantity", "daysToCoverQuantity", "averageDailyVolumeQuantity"],
+        "sortFields": ["-settlementDate"], "limit": 60,
+    }).encode()
+    req = urllib.request.Request("https://api.finra.org/data/group/otcMarket/name/consolidatedShortInterest", data=body, method="POST",
+                                 headers={"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "Mozilla/5.0"})
+    rows = json.loads(urllib.request.urlopen(req, timeout=30).read().decode())
+    out = []
+    for r in rows or []:
+        si = _n(r.get("currentShortPositionQuantity"))
+        if r.get("settlementDate") and si:
+            out.append([r["settlementDate"][:10], int(si), _n(r.get("daysToCoverQuantity")), _n(r.get("averageDailyVolumeQuantity"))])
+    if not out:
+        raise ValueError("FINRA 無空單資料")
+    return sorted(out)
+
+
+def short_interest_history(ticker: str) -> tuple[list, str]:
+    errs = []
+    for name, fn in (("FINRA", finra_short_interest), ("Nasdaq", nasdaq_short_interest)):
+        try:
+            return fn(ticker), name
+        except Exception as e:  # noqa: BLE001
+            errs.append(f"{name}: {e}")
+    raise RuntimeError("；".join(errs))
+
+
 def merge_short_history(old: list, new: list, current: dict) -> list:
     """合併舊紀錄、Nasdaq 歷史與 Yahoo 本期數字，以結算日去重，保留近 2 年。"""
     m = {r[0]: list(r) for r in (old or [])}
@@ -228,4 +259,4 @@ def merge_short_history(old: list, new: list, current: dict) -> list:
 
 
 __all__ = ["max_pain", "expected_move", "earnings_history", "lev_tracking", "peers",
-           "nasdaq_short_interest", "merge_short_history", "is_trading_day"]
+           "nasdaq_short_interest", "finra_short_interest", "short_interest_history", "merge_short_history", "is_trading_day"]

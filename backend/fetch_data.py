@@ -308,7 +308,7 @@ def run_extras(yf, market: dict, errors: list) -> None:
     except Exception as e:  # noqa: BLE001
         errors.append(f"相關股比較抓取失敗：{e}")
     try:
-        market["short_hist_new"] = extras.nasdaq_short_interest(UNDERLYING)
+        market["short_hist_new"], _src = extras.short_interest_history(UNDERLYING)
     except Exception as e:  # noqa: BLE001
         errors.append(f"空單歷史抓取失敗：{e}")
 

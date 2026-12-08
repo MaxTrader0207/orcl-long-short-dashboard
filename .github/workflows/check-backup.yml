@@ -6,6 +6,7 @@ on:
   push:
     paths:
       - "backend/backup_sources.py"
+      - "backend/extras.py"
       - ".github/workflows/check-backup.yml"
 
 jobs:
@@ -32,5 +33,11 @@ jobs:
                       print(f"OK   {name:6} {t:5} rows={len(r)} last={r[-1]}")
                   except Exception as e:
                       print(f"FAIL {name:6} {t:5} {e}")
+          from extras import finra_short_interest, nasdaq_short_interest
+          for name, fn in (("FINRA", finra_short_interest), ("Nasdaq", nasdaq_short_interest)):
+              try:
+                  r = fn("ORCL"); print(f"OK   {name:6} short-interest rows={len(r)} first={r[0]} last={r[-1]}")
+              except Exception as e:
+                  print(f"FAIL {name:6} short-interest {e}")
           sys.exit(0 if ok else 1)
           PY
