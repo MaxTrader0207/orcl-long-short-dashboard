@@ -1,0 +1,8 @@
+{
+  "_說明": "進階分析設定：財報公布時段（amc＝盤後、bmo＝盤前）、相關股清單、槓桿 ETF 與倍數。下次財報日取自 manual.json 的 next_event.date。",
+  "earnings_timing": "amc",
+  "peers": ["MSFT", "AMZN", "GOOGL", "CRWV", "NVDA"],
+  "peer_names": {"ORCL": "Oracle", "MSFT": "Microsoft", "AMZN": "Amazon", "GOOGL": "Alphabet", "CRWV": "CoreWeave", "NVDA": "NVIDIA"},
+  "lev_funds": [["ORCU", 2], ["ORCX", 2], ["ORAC", 2], ["ORCS", -1], ["ORCZ", -2]],
+  "lev_sessions": 21
+}

@@ -19,11 +19,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from backup_sources import backup_daily, last_closed_session, sessions_behind  # noqa: E402
+import extras  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "data" / "data.json"
 CFG_INSTRUMENTS = ROOT / "config" / "instruments.json"
 CFG_MANUAL = ROOT / "config" / "manual.json"
+CFG_ANALYSIS = ROOT / "config" / "analysis.json"
 UNDERLYING = "ORCL"
 HISTORY_DAYS = 30
 
@@ -178,6 +180,11 @@ def fetch_options(tk, spot) -> dict:
             rows.append({"type": typ, "strike": num(r["strike"]), "oi": num(r["openInterest"]),
                          "last": num(r["lastPrice"]), "iv": (num(r["impliedVolatility"]) or 0) * 100})
     rows.sort(key=lambda r: -(r["oi"] or 0))
+    chain = None
+    try:
+        chain = extras.max_pain(c, p, spot, exp)
+    except Exception:  # noqa: BLE001
+        pass
     atm_iv = None
     try:
         atm = c.iloc[(c["strike"] - spot).abs().argsort()[:1]]
@@ -190,7 +197,7 @@ def fetch_options(tk, spot) -> dict:
         "total_oi": call_oi + put_oi, "call_oi": call_oi, "put_oi": put_oi,
         "pc_oi": put_oi / call_oi if call_oi else None,
         "pc_vol": put_vol / call_vol if call_vol else None,
-        "top_expiry": exp, "top": rows[:6], "atm_iv": atm_iv,
+        "top_expiry": exp, "top": rows[:6], "atm_iv": atm_iv, "chain": chain,
         "asof": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
     }
 
@@ -274,6 +281,38 @@ def patch_instrument(t: str, qd: dict, expected: str, notes: list) -> dict:
             "volume": cur[5] or qd.get("volume"), "asof": cur[0], "src": src}
 
 
+def run_extras(yf, market: dict, errors: list) -> None:
+    """進階分析；任一項失敗只記錄錯誤，前端沿用上一版。"""
+    cfg = load(CFG_ANALYSIS, {})
+    manual = load(CFG_MANUAL, {})
+    timing = cfg.get("earnings_timing", "amc")
+    spot = (market.get("quote") or {}).get("price")
+    tk = yf.Ticker(UNDERLYING)
+    earn = (manual.get("next_event") or {}).get("date")
+    market["earnings"] = {}
+    if earn and spot and earn >= datetime.now(timezone.utc).strftime("%Y-%m-%d"):
+        try:
+            market["earnings"]["next"] = extras.expected_move(tk, spot, earn, timing)
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"財報預期波動計算失敗：{e}")
+    try:
+        market["earnings"]["history"] = extras.earnings_history(tk, timing)
+    except Exception as e:  # noqa: BLE001
+        errors.append(f"歷史財報反應抓取失敗：{e}")
+    try:
+        market["lev_tracking"] = extras.lev_tracking(yf, UNDERLYING, [tuple(x) for x in cfg.get("lev_funds", [])], cfg.get("lev_sessions", 21))
+    except Exception as e:  # noqa: BLE001
+        errors.append(f"槓桿 ETF 追蹤計算失敗：{e}")
+    try:
+        market["peers"] = extras.peers(yf, UNDERLYING, cfg.get("peers", []), cfg.get("peer_names", {}))
+    except Exception as e:  # noqa: BLE001
+        errors.append(f"相關股比較抓取失敗：{e}")
+    try:
+        market["short_hist_new"] = extras.nasdaq_short_interest(UNDERLYING)
+    except Exception as e:  # noqa: BLE001
+        errors.append(f"空單歷史抓取失敗：{e}")
+
+
 def build(market: dict, old: dict, errors: list, source: str) -> dict:
     """把行情資料與 config/ 的設定合併成前端使用的單一 JSON。"""
     meta = load(CFG_INSTRUMENTS, [])
@@ -301,6 +340,16 @@ def build(market: dict, old: dict, errors: list, source: str) -> dict:
     data["history"] = market.get("history") or old.get("history", [])
     data["ohlc"] = market.get("ohlc") or old.get("ohlc", [])
     data["cds_history"] = market.get("cds_history") or old.get("cds_history", [])
+    oe = old.get("earnings", {})
+    ne = market.get("earnings", {})
+    data["earnings"] = {"next": ne.get("next") or oe.get("next"), "history": ne.get("history") or oe.get("history", [])}
+    # 財報日已過就不再顯示舊的預期波動
+    nxt = (manual.get("next_event") or {}).get("date")
+    if data["earnings"]["next"] and nxt and data["earnings"]["next"].get("earn_date") != nxt:
+        data["earnings"]["next"] = None
+    for k in ("lev_tracking", "peers"):
+        data[k] = market.get(k) or old.get(k)
+    data["short_history"] = extras.merge_short_history(old.get("short_history", []), market.get("short_hist_new", []), data.get("short", {}))
     return data
 
 
@@ -325,6 +374,7 @@ def main() -> int:
             market["cds_history"] = fetch_cds_history()
         except Exception as e:  # noqa: BLE001
             errors.append(f"CDS 歷史抓取失敗：{e}")
+        run_extras(yf, market, errors)
         market["instruments"] = {}
         for m in load(CFG_INSTRUMENTS, []):
             t = m["ticker"]
