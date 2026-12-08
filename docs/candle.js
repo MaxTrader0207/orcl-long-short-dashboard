@@ -143,11 +143,14 @@
       const gi = geo.s0 + i, r = rows[gi]; if (!r) return;
       const [d, o, h, l, c, v] = r, pc = gi ? rows[gi - 1][4] : null, chg = pc ? (c / pc - 1) * 100 : null, col = chg == null ? FLAT : chg > 0 ? UP : chg < 0 ? DN : FLAT;
       const it = (k, val, cc) => `<span><em>${k}</em><b style="${cc ? "color:" + cc : ""}">${val}</b></span>`;
-      info.innerHTML = `<span class="kc-d">${d.replace(/-/g, "/")}</span>` + it("開", f2(o)) + it("高", f2(h)) + it("低", f2(l)) + it("收", f2(c), col) +
-        it("漲跌", chg == null ? "—" : (chg > 0 ? "+" : "") + chg.toFixed(2) + "%", col) + it("量", fv(v)) +
-        MA.map(([n, cc], k) => it("MA" + n, f2(mas[k][gi]), cc)).join("") +
-        `<i class="kc-br"></i>` + it("RSI6", RS[gi] == null ? "—" : RS[gi].toFixed(1), RS[gi] >= 80 ? UP : RS[gi] <= 20 ? DN : "#39c5cf") +
-        it("DIF", f2(DIF[gi]), "#e6edf3") + it("MACD", f2(DEA[gi]), "#f0b429") + it("OSC", f2(OSC[gi]), OSC[gi] == null ? null : OSC[gi] >= 0 ? UP : DN);
+      const row = (lab, body) => `<div class="kc-row"><span class="kc-lab">${lab}</span><div class="kc-vals">${body}</div></div>`;
+      info.innerHTML = `<div class="kc-d">${d.replace(/-/g, "/")}</div>` +
+        row("價量", it("開", f2(o)) + it("高", f2(h)) + it("低", f2(l)) + it("收", f2(c), col) +
+          it("漲跌", chg == null ? "—" : (chg > 0 ? "+" : "") + chg.toFixed(2) + "%", col) + it("量", fv(v))) +
+        row("均線", MA.map(([n, cc], k) => it("MA" + n, f2(mas[k][gi]), cc)).join("")) +
+        row("RSI", it("RSI6", RS[gi] == null ? "—" : RS[gi].toFixed(1), RS[gi] >= 80 ? UP : RS[gi] <= 20 ? DN : "#39c5cf") +
+          `<span class="kc-note">${RS[gi] == null ? "" : RS[gi] >= 80 ? "超買區（≥80）" : RS[gi] <= 20 ? "超賣區（≤20）" : ""}</span>`) +
+        row("MACD", it("DIF", f2(DIF[gi]), "#e6edf3") + it("MACD", f2(DEA[gi]), "#f0b429") + it("OSC", f2(OSC[gi]), OSC[gi] == null ? null : OSC[gi] >= 0 ? UP : DN));
       const gx = box.querySelector(".kc-x");
       if (hover == null) { gx.style.display = "none"; return; }
       gx.style.display = ""; const xx = geo.x(i), yy = geo.y(c);
@@ -189,10 +192,16 @@
 .kc-seg button{font:inherit;font-size:13px;font-weight:600;color:#93a1b3;background:none;border:0;border-radius:8px;padding:0 12px;min-height:34px;cursor:pointer}
 .kc-seg button.on{background:#161c26;color:#e6edf3;box-shadow:0 0 0 1px #2a3443}
 .kc-ma{display:flex;gap:10px;font-size:12px;font-weight:600}
-.kc-info{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;font-variant-numeric:tabular-nums;min-height:40px;align-content:flex-start;margin-bottom:6px}
+.kc-info{font-size:12.5px;font-variant-numeric:tabular-nums;margin-bottom:8px;border:1px solid #2a3443;border-radius:10px;overflow:hidden}
+.kc-row{display:flex;align-items:baseline;gap:10px;padding:5px 10px;border-top:1px solid #2a3443}
+.kc-lab{flex:0 0 38px;color:#93a1b3;font-size:11.5px;font-weight:700}
+.kc-vals{display:flex;flex-wrap:wrap;gap:2px 14px;min-width:0}
+.kc-vals>span{white-space:nowrap}
+.kc-note{color:#93a1b3;font-size:11.5px}
+@media(max-width:420px){.kc-info{font-size:12px}.kc-row{gap:6px;padding:5px 8px}.kc-lab{flex-basis:34px;font-size:11px}.kc-vals{gap:2px 7px}.kc-vals em{margin-right:2px;font-size:11px}}
+@media(max-width:350px){.kc-row{flex-direction:column;align-items:flex-start;gap:1px}.kc-lab{flex-basis:auto}}
 .kc-info em{font-style:normal;color:#93a1b3;margin-right:4px}
-.kc-info .kc-d{font-weight:700;width:100%}
-.kc-info .kc-br{width:100%;height:0}
+.kc-info .kc-d{font-weight:700;padding:6px 10px;background:#1d2531}
 .kc-svg{width:100%;overflow:hidden}.kc-svg svg{display:block;cursor:crosshair}`;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
