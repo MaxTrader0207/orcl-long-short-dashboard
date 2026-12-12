@@ -18,13 +18,16 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from backup_sources import backup_daily, last_closed_session, sessions_behind  # noqa: E402
+from backup_sources import backup_daily, last_closed_session, nasdaq_option_oi, oi_session, sessions_behind  # noqa: E402
 import extras  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "data" / "data.json"
 OI_HIST = ROOT / "docs" / "data" / "oi_history.json"
 OI_KEEP_DAYS = 45
+OI_MIN_CHANGED = 0.15  # 有成交的履約價中，未平倉有變動的比例低於此值，視為資料源尚未更新（與前一份相同）
+OI_DROP_RATIO = 0.5   # 單一到期日 Call 或 Put 總量比前一份快照掉超過一半，視為資料源更新中途的部分歸零
+EXPECTED = None       # 最近一個已收盤交易日；比它新的 K 棒是盤中資料，一律捨棄
 CFG_INSTRUMENTS = ROOT / "config" / "instruments.json"
 CFG_MANUAL = ROOT / "config" / "manual.json"
 CFG_ANALYSIS = ROOT / "config" / "analysis.json"
@@ -55,11 +58,18 @@ def keep(new: dict, old: dict) -> dict:
     return merged
 
 
+def closed_only(hist):
+    """移除比最近收盤日還新的列（盤中尚未收盤的 K 棒）。"""
+    if EXPECTED is None or hist is None or hist.empty:
+        return hist
+    return hist[[d.strftime("%Y-%m-%d") <= EXPECTED for d in hist.index]]
+
+
 def fetch_quote(yf, ticker: str) -> dict:
     """單一標的的最新價、漲跌、量、規模、費用率。"""
     tk = yf.Ticker(ticker)
     # Yahoo 偶爾會回傳收盤價為空的最新一列（資料尚未定稿），先剔除
-    hist = tk.history(period="5d", auto_adjust=False).dropna(subset=["Close"])
+    hist = closed_only(tk.history(period="5d", auto_adjust=False).dropna(subset=["Close"]))
     out: dict = {}
     if len(hist) >= 1:
         last = hist.iloc[-1]
@@ -86,7 +96,7 @@ def fetch_underlying(yf) -> dict:
     tk = yf.Ticker(UNDERLYING)
     res: dict = {}
 
-    hist = tk.history(period="1y", auto_adjust=False).dropna(subset=["Close"])
+    hist = closed_only(tk.history(period="1y", auto_adjust=False).dropna(subset=["Close"]))
     closes = hist["Close"].dropna()
     last, prev = num(closes.iloc[-1]), num(closes.iloc[-2])
     year = closes.index[-1].year
@@ -157,6 +167,7 @@ def fetch_underlying(yf) -> dict:
 
 
 _SNAP: dict = {}
+_OI_SRC: dict = {}
 
 
 def snap_chain(c, p) -> dict:
@@ -167,13 +178,58 @@ def snap_chain(c, p) -> dict:
     return {"call": side(c), "put": side(p)}
 
 
-def save_oi_snapshot(session: str, spot) -> str | None:
-    """把今天的各到期日未平倉存成一天的快照（以美股交易日為鍵），保留近 OI_KEEP_DAYS 天。"""
+def _side_total(snap: dict, side: str) -> int:
+    return sum(v[0] or 0 for v in snap.get(side, {}).values())
+
+
+def save_oi_snapshot(ohlc: list, notes: list) -> str | None:
+    """把目前的各到期日未平倉存成快照，以「未平倉所屬交易日」為鍵，保留近 OI_KEEP_DAYS 天。
+
+    - 資料源更新中（紐約交易日 05:00–09:30）不存
+    - 任一到期日的 Call 或 Put 總量比前一份快照掉超過一半：該到期日不採用（沿用既有的值或略過）
+    - 股價記錄為該交易日的收盤價
+    """
+    session = oi_session()
     if not _SNAP:
         return None
+    if session is None:
+        notes.append("未平倉：資料源更新中（紐約 05:00–09:30），本次不存快照")
+        return None
     hist = load(OI_HIST, {"snapshots": {}})
-    hist.setdefault("snapshots", {})[session] = {"spot": spot, "expiries": dict(_SNAP),
-                                                "saved_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    snaps = hist.setdefault("snapshots", {})
+    prev_key = max((k for k in snaps if k < session), default=None)
+    prev = snaps[prev_key]["expiries"] if prev_key else {}
+    existing = (snaps.get(session) or {}).get("expiries", {})
+    if prev and session not in snaps:
+        tot = chg = 0
+        for exp, snap in _SNAP.items():
+            for side in ("call", "put"):
+                for k, v in snap.get(side, {}).items():
+                    pv = prev.get(exp, {}).get(side, {}).get(k)
+                    if pv is not None and (v[2] or 0) > 0:
+                        tot += 1
+                        chg += (v[0] or 0) != (pv[0] or 0)
+        if tot >= 20 and chg / tot < OI_MIN_CHANGED:
+            notes.append(f"未平倉：與 {prev_key} 幾乎相同（{chg}/{tot} 個有成交的合約有變動），資料源尚未更新，本次不存 {session}")
+            return None
+    good, rejected = {}, []
+    for exp, snap in _SNAP.items():
+        bad = [s for s in ("call", "put") if exp in prev and _side_total(prev[exp], s) > 1000
+               and _side_total(snap, s) < _side_total(prev[exp], s) * OI_DROP_RATIO]
+        if bad:
+            rejected.append(f"{exp} {'/'.join(bad)}")
+            if exp in existing:
+                good[exp] = existing[exp]
+        else:
+            good[exp] = snap
+    if rejected:
+        notes.append(f"未平倉：{session} 以下到期日疑似部分歸零，未採用：{'、'.join(rejected)}")
+    if not good:
+        return None
+    close = {r[0]: r[4] for r in (ohlc or [])}.get(session)
+    srcs = sorted(set(_OI_SRC.get(e, "Yahoo") for e in good))
+    snaps[session] = {"spot": close, "expiries": good, "rejected": rejected, "source": "/".join(srcs),
+                      "saved_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     keep = sorted(hist["snapshots"])[-OI_KEEP_DAYS:]
     hist["snapshots"] = {k: hist["snapshots"][k] for k in keep}
     OI_HIST.write_text(json.dumps(hist, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -189,7 +245,16 @@ def fetch_options(tk, spot) -> dict:
             ch = tk.option_chain(exp)
         except Exception:
             continue
-        c, p = ch.calls, ch.puts
+        c, p = ch.calls.copy(), ch.puts.copy()
+        # 未平倉改用 Nasdaq（較新）；抓不到才用 Yahoo
+        if exp <= (datetime.now(timezone.utc) + timedelta(days=70)).strftime("%Y-%m-%d"):
+            try:
+                nq = nasdaq_option_oi(UNDERLYING, exp)
+                for df, side in ((c, "call"), (p, "put")):
+                    df["openInterest"] = [nq[side].get(str(float(k)), [None])[0] for k in df["strike"]]
+                _OI_SRC[exp] = "Nasdaq"
+            except Exception:  # noqa: BLE001
+                _OI_SRC[exp] = "Yahoo"
         coi, poi = c["openInterest"].fillna(0).sum(), p["openInterest"].fillna(0).sum()
         call_oi += coi
         put_oi += poi
@@ -390,6 +455,8 @@ def main() -> int:
     market: dict = {}
     offline = "--offline" in sys.argv
     expected = last_closed_session()
+    global EXPECTED
+    EXPECTED = expected
 
     if not offline:
         import yfinance as yf
@@ -434,8 +501,8 @@ def main() -> int:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     if not offline and market.get("options"):
-        # Yahoo 的未平倉為前一交易日 OCC 結算值，因此以最近收盤日為快照日期
-        saved = save_oi_snapshot(expected, data.get("quote", {}).get("price"))
+        # 快照日期為未平倉所屬的交易日（見 backup_sources.oi_session）
+        saved = save_oi_snapshot(data.get("ohlc", []), notes)
         if saved:
             print(f"oi snapshot saved for {saved}: {len(_SNAP)} expiries")
     print(f"wrote {OUT.relative_to(ROOT)}  instruments={len(data['instruments'])}  errors={len(errors)}")

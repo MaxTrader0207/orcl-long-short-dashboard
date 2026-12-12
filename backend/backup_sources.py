@@ -41,6 +41,36 @@ def last_closed_session(now: datetime | None = None) -> str:
     return d.isoformat()
 
 
+def prev_trading_day(d: date) -> date:
+    d -= timedelta(days=1)
+    while not is_trading_day(d):
+        d -= timedelta(days=1)
+    return d
+
+
+def oi_session(now: datetime | None = None) -> str | None:
+    """目前 Yahoo 顯示的未平倉屬於哪個交易日的結算。
+
+    OCC 於「下一個交易日」早上發布前一交易日的未平倉，Yahoo 約在紐約 05:00–09:30 間逐步更新，
+    更新中途會出現部分合約歸零。因此：
+      - 交易日 05:00–09:30（紐約）視為更新中，回傳 None（不存快照）
+      - 其餘時間：取「最近一個已過 09:30 的交易日 T」，未平倉屬於 T 的前一個交易日
+    """
+    ny = (now or datetime.now(timezone.utc)).astimezone(NY)
+    d = ny.date()
+    if is_trading_day(d) and time(5, 0) <= ny.time() < time(9, 30):
+        return None
+    if is_trading_day(d) and ny.time() >= time(9, 30):
+        t = d
+    elif is_trading_day(d):          # 交易日 05:00 以前：今天的更新還沒開始
+        t = prev_trading_day(d)
+    else:                            # 週末／休市日：最近一個交易日
+        t = d
+        while not is_trading_day(t):
+            t -= timedelta(days=1)
+    return prev_trading_day(t).isoformat()
+
+
 def sessions_behind(asof: str | None, expected: str) -> int:
     """asof 落後 expected 幾個交易日。"""
     if not asof:
@@ -95,6 +125,32 @@ def nasdaq_daily(ticker: str, assetclass: str = "stocks") -> list:
             return nasdaq_daily(ticker, "etf")
         raise ValueError("Nasdaq 無資料")
     return sorted(rows)
+
+
+def nasdaq_option_oi(ticker: str, expiry: str) -> dict:
+    """Nasdaq 選擇權鏈的未平倉：{"call": {履約價: [OI, 最後價, 量]}, "put": {...}}。
+
+    2026/12 實測：Yahoo 的未平倉常延遲數日未更新，Nasdaq 較新，因此未平倉以 Nasdaq 為主。
+    """
+    url = (f"https://api.nasdaq.com/api/quote/{ticker.upper()}/option-chain?assetclass=stocks&limit=1000"
+           f"&fromdate={expiry}&todate={expiry}&excode=oprac&callput=callput&money=all&type=all")
+    js = json.loads(_get(url, {"Accept": "application/json", "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"}))
+    rows = ((((js or {}).get("data") or {}).get("table") or {}).get("rows")) or []
+
+    def i(x):
+        v = _f(x)
+        return int(v) if v is not None else 0
+    out = {"call": {}, "put": {}}
+    for r in rows:
+        k = _f(r.get("strike"))
+        if k is None:
+            continue
+        key = str(float(k))
+        out["call"][key] = [i(r.get("c_Openinterest")), _f(r.get("c_Last")), i(r.get("c_Volume"))]
+        out["put"][key] = [i(r.get("p_Openinterest")), _f(r.get("p_Last")), i(r.get("p_Volume"))]
+    if sum(v[0] for v in out["call"].values()) + sum(v[0] for v in out["put"].values()) < 100:
+        raise ValueError(f"Nasdaq {expiry} 無未平倉資料")
+    return out
 
 
 def backup_daily(ticker: str) -> tuple[list, str]:

@@ -82,7 +82,7 @@ svg{display:block}
 </head>
 <body>
 <div class="wrap">
-  <h1>ORCL 近 5 天選擇權未平倉變化 <span class="tag">預覽 v2</span></h1>
+  <h1>ORCL 近 5 日選擇權未平倉變化 <span class="tag">預覽 v2</span></h1>
   <div class="sub" id="meta">載入中…</div>
   <div class="demo" id="demo" hidden></div>
 
@@ -91,11 +91,11 @@ svg{display:block}
     <div class="seg" id="segRng" style="flex:0 1 auto"><span class="lab">範圍</span></div>
   </div>
 
-  <h2>5 天合計</h2>
+  <h2 id="sumH">合計</h2>
   <div class="sum" id="sum"></div>
   <div class="read" id="read"></div>
 
-  <h2>每日變化 <span class="tag">新 → 舊</span></h2>
+  <h2>逐段變化 <span class="tag">新 → 舊</span></h2>
   <div class="days" id="days"></div>
 
   <h2>履約價 × 日期 熱力圖 <span class="tag">點格子看明細</span></h2>
@@ -106,7 +106,7 @@ svg{display:block}
     <div class="detail" id="detail" hidden></div>
   </div>
 
-  <h2>5 天累計建倉排行 <span class="tag">小長條＝每日變化</span></h2>
+  <h2><span id="rankH">累計建倉排行</span> <span class="tag">小長條＝每段變化</span></h2>
   <div class="two" id="ranks"></div>
 
   <h2>每日總增減與股價</h2>
@@ -154,7 +154,13 @@ function demoSnaps(chain) {
   return out;
 }
 
+// ---------- 交易日 ----------
+const HOL = new Set(["2026-11-26","2026-12-25","2027-01-01","2027-01-18","2027-02-15","2027-03-26","2027-05-31","2027-06-18","2027-07-05","2027-09-06","2027-11-25","2027-12-24"]);
+const isTd = d => { const w = new Date(d + "T12:00:00Z").getUTCDay(); return w > 0 && w < 6 && !HOL.has(d); };
+function gapDays(a, b) { let n = 0, d = new Date(a + "T12:00:00Z"); for (;;) { d.setUTCDate(d.getUTCDate() + 1); const s = d.toISOString().slice(0, 10); if (s >= b) break; if (isTd(s)) n++; } return n; }
+
 // ---------- 計算 ----------
+const last0 = a => a[a.length - 1];
 const ser = () => SNAPS.filter(s => s.exp[ST.exp]).map(s => ({date: s.date, spot: s.spot, c: s.exp[ST.exp]})).slice(-6);
 const oi = (c, t, k) => ((c[t][k] || [0])[0]) || 0;
 function tot(c) { let a = 0, b = 0; Object.values(c.call).forEach(v => a += v[0] || 0); Object.values(c.put).forEach(v => b += v[0] || 0); return {ca: a, pu: b, pc: a ? b / a : null}; }
@@ -174,16 +180,19 @@ function dayDiff(a, b) {   // b 相對 a，各履約價
 // ---------- 畫面 ----------
 function render() {
   const S = ser(); if (S.length < 2) { $("#sum").innerHTML = '<div class="mute">快照不足兩天</div>'; return; }
-  const D = S.slice(1).map((s, i) => ({date: s.date, spot: s.spot, prev: S[i].spot, d: dayDiff(S[i], s), t0: tot(S[i].c), t1: tot(s.c)}));
+  const D = S.slice(1).map((s, i) => ({date: s.date, from: S[i].date, gap: gapDays(S[i].date, s.date), spot: s.spot, prev: S[i].spot, d: dayDiff(S[i], s), t0: tot(S[i].c), t1: tot(s.c)}));
+  const span = gapDays(S[0].date, last0(S).date) + 1, NL = `${span} 個交易日`;
+  $("#sumH").textContent = `${md(S[0].date)} → ${md(last0(S).date)} 合計（${NL}）`;
+  $("#rankH").textContent = `${NL}累計建倉排行`;
   const first = S[0], last = S[S.length - 1], T0 = tot(first.c), T1 = tot(last.c), W1 = walls(last.c), W0 = walls(first.c);
   const sp = last.spot, spChg = (last.spot / first.spot - 1) * 100;
-  $("#meta").textContent = `到期 ${ST.exp}｜${first.date} → ${last.date}（${D.length} 個交易日）｜股價 $${fx(first.spot, 2)} → $${fx(sp, 2)}（${sg(spChg, 1)}%）`;
+  $("#meta").textContent = `到期 ${ST.exp}｜${first.date} → ${last.date}（${NL}，${S.length} 份快照）｜股價 $${fx(first.spot, 2)} → $${fx(sp, 2)}（${sg(spChg, 1)}%）`;
 
   // 5 天合計
   const cd = T1.ca - T0.ca, pd = T1.pu - T0.pu;
   const tile = (l, v, s, c) => `<div class="tile" style="--c:${c}"><div class="l">${l}</div><div class="v num">${v}</div><div class="s">${s}</div></div>`;
-  $("#sum").innerHTML = tile("Call 未平倉 5 天", `<span class="${cd > 0 ? "up" : "mute"}">${sg(cd)}</span>`, `${fx(T0.ca)} → ${fx(T1.ca)}（${sg(cd / T0.ca * 100, 1)}%）`, UP) +
-    tile("Put 未平倉 5 天", `<span class="${pd > 0 ? "dn" : "mute"}">${sg(pd)}</span>`, `${fx(T0.pu)} → ${fx(T1.pu)}（${sg(pd / T0.pu * 100, 1)}%）`, DN) +
+  $("#sum").innerHTML = tile("Call 未平倉增減", `<span class="${cd > 0 ? "up" : "mute"}">${sg(cd)}</span>`, `${fx(T0.ca)} → ${fx(T1.ca)}（${sg(cd / T0.ca * 100, 1)}%）`, UP) +
+    tile("Put 未平倉增減", `<span class="${pd > 0 ? "dn" : "mute"}">${sg(pd)}</span>`, `${fx(T0.pu)} → ${fx(T1.pu)}（${sg(pd / T0.pu * 100, 1)}%）`, DN) +
     tile("Put/Call 比", `${fx(T0.pc, 2)} → ${fx(T1.pc, 2)}`, `Max Pain $${kf(W0.mp)} → $${kf(W1.mp)}`, "var(--neu)");
 
   // 5 天累計（各履約價）
@@ -193,7 +202,7 @@ function render() {
   const ci = topOf("call"), pi = topOf("put");
   const upDays = D.filter(x => x.spot > x.prev).length, putDays = D.filter(x => (x.t1.pu - x.t0.pu) > (x.t1.ca - x.t0.ca)).length;
   $("#read").innerHTML = `<b>重點</b><ul>
-    <li>5 天內股價 ${sg(spChg, 1)}%，其中 ${upDays} 天上漲、${D.length - upDays} 天下跌；有 <b>${putDays}</b> 天 Put 增加多於 Call。</li>
+    <li>${NL}內股價 ${sg(spChg, 1)}%；${D.length} 段比較中 ${upDays} 段上漲、${D.length - upDays} 段下跌，有 <b>${putDays}</b> 段 Put 增加多於 Call。</li>
     <li>Call 新增最多：<span class="up">$${kf(ci[0].k)}（${sg(ci[0].v)} 口）</span>、$${kf(ci[1].k)}（${sg(ci[1].v)}）；Put 新增最多：<span class="dn">$${kf(pi[0].k)}（${sg(pi[0].v)} 口）</span>、$${kf(pi[1].k)}（${sg(pi[1].v)}）。</li>
     <li>${pd > cd * 1.3 ? "Put 累積明顯多於 Call，避險或看空部位持續增加" : cd > pd * 1.3 ? "Call 累積多於 Put，看多或賣 Call 部位增加" : "Call 與 Put 增加幅度相近"}；Put 牆 ${W0.pw === W1.pw ? `維持在 $${kf(W1.pw)}` : `由 $${kf(W0.pw)} 移到 $${kf(W1.pw)}`}，Call 牆 ${W0.cw === W1.cw ? `維持在 $${kf(W1.cw)}` : `由 $${kf(W0.cw)} 移到 $${kf(W1.cw)}`}。</li></ul>`;
 
@@ -203,7 +212,7 @@ function render() {
   $("#days").innerHTML = D.slice().reverse().map(x => {
     const c = x.t1.ca - x.t0.ca, p = x.t1.pu - x.t0.pu, r = (x.spot / x.prev - 1) * 100;
     const bestC = Object.entries(x.d.call).sort((a, b) => b[1] - a[1])[0], bestP = Object.entries(x.d.put).sort((a, b) => b[1] - a[1])[0];
-    return `<div class="day"><div class="d">${md(x.date)}<small class="${r > 0 ? "up" : r < 0 ? "dn" : "mute"}">週${WD(x.date)} ${sg(r, 1)}%</small></div>
+    return `<div class="day"><div class="d">${md(x.date)}<small class="${r > 0 ? "up" : r < 0 ? "dn" : "mute"}">${x.gap ? `比 ${md(x.from)}` : `週${WD(x.date)}`} ${sg(r, 1)}%</small>${x.gap ? `<small class="warn">含 ${x.gap} 日未記錄</small>` : ""}</div>
       <div class="bars">${hb("Call", c, UP)}${hb("Put", p, DN)}</div>
       <div class="pc">P/C <b>${fx(x.t1.pc, 2)}</b></div>
       <div class="top">最大新增：${bestC[1] > 0 ? `<span class="up">$${kf(bestC[0])} Call ${sg(bestC[1])}</span>` : '<span class="mute">Call 無新增</span>'}｜${bestP[1] > 0 ? `<span class="dn">$${kf(bestP[0])} Put ${sg(bestP[1])}</span>` : '<span class="mute">Put 無新增</span>'}</div></div>`;
@@ -219,7 +228,7 @@ function render() {
   const cell = v => { const a = Math.min(1, Math.abs(v) / mx), bg = v === 0 ? "transparent" : `rgba(${v > 0 ? posCol : negCol},${(0.12 + a * 0.78).toFixed(2)})`;
     return `background:${bg};color:${a > 0.55 ? "#0d1117" : v > 0 ? (ST.side === "put" ? DN : UP) : v < 0 ? (ST.side === "net" ? DN : "#93a1b3") : "#4a5568"}`; };
   const near = ks.reduce((b, k) => Math.abs(k - sp) < Math.abs(b - sp) ? k : b, ks[0]);
-  $("#hm").innerHTML = `<thead><tr><th></th>${D.map(x => `<th>${md(x.date)}<small>週${WD(x.date)}</small></th>`).join("")}<th>5 天<small>合計</small></th></tr></thead><tbody>${ks.map(k => {
+  $("#hm").innerHTML = `<thead><tr><th></th>${D.map(x => `<th>${md(x.date)}<small class="${x.gap ? "warn" : ""}">${x.gap ? "比" + md(x.from) : "週" + WD(x.date)}</small></th>`).join("")}<th>合計<small>${span} 日</small></th></tr></thead><tbody>${ks.map(k => {
     const tags = [k === W1.cw ? '<small class="up">Call牆</small>' : "", k === W1.pw ? '<small class="dn">Put牆</small>' : "", k === W1.mp ? '<small class="warn">MaxPain</small>' : "", k === near ? '<small class="acc">現價</small>' : ""].join("");
     return `<tr class="${k === near ? "spot" : ""}"><td class="k num">${kf(k)}${tags}</td>${D.map((x, i) => { const v = val(x, k); return `<td data-k="${k}" data-i="${i}" style="${cell(v)}" class="${ST.sel && ST.sel.k === k && ST.sel.i === i ? "sel" : ""}">${v ? kk(v) : "·"}</td>`; }).join("")}
       <td class="tot" data-k="${k}" data-i="all" style="${cell(accV(k) / Math.max(1, D.length) * 1.6)}">${accV(k) ? kk(accV(k)) : "·"}</td></tr>`; }).join("")}</tbody>`;
@@ -232,15 +241,15 @@ function render() {
   const spark = (t, k) => { const vs = D.map(x => x.d[t][k] || 0), m = Math.max(1, ...vs.map(Math.abs));
     return `<span class="sp">${vs.map(v => `<i style="height:${Math.max(8, Math.abs(v) / m * 100)}%;background:${v > 0 ? (t === "call" ? UP : DN) : GR}" title="${sg(v)}"></i>`).join("")}</span>`; };
   const li = (t, r) => `<li><span>$${kf(r.k)} ${t === "call" ? '<span class="up">Call</span>' : '<span class="dn">Put</span>'}</span><b class="num ${r.v > 0 ? (t === "call" ? "up" : "dn") : "mute"}">${sg(r.v)} 口</b>${spark(t, r.k)}</li>`;
-  $("#ranks").innerHTML = `<div class="card rank"><h3 class="up">Call 5 天增加最多</h3><ol>${ci.slice(0, 5).map(r => li("call", r)).join("")}</ol></div>
-    <div class="card rank"><h3 class="dn">Put 5 天增加最多</h3><ol>${pi.slice(0, 5).map(r => li("put", r)).join("")}</ol></div>`;
+  $("#ranks").innerHTML = `<div class="card rank"><h3 class="up">Call 增加最多</h3><ol>${ci.slice(0, 5).map(r => li("call", r)).join("")}</ol></div>
+    <div class="card rank"><h3 class="dn">Put 增加最多</h3><ol>${pi.slice(0, 5).map(r => li("put", r)).join("")}</ol></div>`;
 
   bars(D); wallTable(S);
 }
 
 function detail(S, k) {
   const el = $("#detail"); el.hidden = false;
-  el.innerHTML = `<b>$${kf(k)} 近 5 天每日未平倉</b><table><thead><tr><th>日期</th><th>股價</th><th>Call</th><th>Put</th></tr></thead><tbody>${S.map((s, i) => {
+  el.innerHTML = `<b>$${kf(k)} 各快照日未平倉</b><table><thead><tr><th>日期</th><th>股價</th><th>Call</th><th>Put</th></tr></thead><tbody>${S.map((s, i) => {
     const c = oi(s.c, "call", k), p = oi(s.c, "put", k), pc = i ? oi(S[i - 1].c, "call", k) : null, pp = i ? oi(S[i - 1].c, "put", k) : null;
     return `<tr><td>${md(s.date)}</td><td>${fx(s.spot, 2)}</td><td>${fx(c)} <span class="${pc == null || c - pc <= 0 ? "mute" : "up"}">${pc == null ? "" : sg(c - pc)}</span></td><td>${fx(p)} <span class="${pp == null || p - pp <= 0 ? "mute" : "dn"}">${pp == null ? "" : sg(p - pp)}</span></td></tr>`; }).join("")}</tbody></table>`;
 }
@@ -285,12 +294,20 @@ addEventListener("resize", () => { clearTimeout(window._t); window._t = setTimeo
   DATA = await (await fetch("../data/data.json?t=" + Date.now(), {cache: "no-store"})).json();
   let hist = null;
   try { hist = await (await fetch("../data/oi_history.json?t=" + Date.now(), {cache: "no-store"})).json(); } catch (e) {}
-  const real = hist && hist.snapshots ? Object.entries(hist.snapshots).sort().map(([d, s]) => ({date: d, spot: s.spot, exp: s.expiries})) : [];
-  if (real.length >= 6) SNAPS = real;
-  else {
+  // 履約價鍵統一成數字字串（後端存成 "100.0"，JS 數字 100 轉字串為 "100"）
+  const norm = ex => Object.fromEntries(Object.entries(ex || {}).map(([e, c]) => [e, {call: Object.fromEntries(Object.entries(c.call || {}).map(([k, v]) => [String(+k), v])), put: Object.fromEntries(Object.entries(c.put || {}).map(([k, v]) => [String(+k), v]))}]));
+  const real = hist && hist.snapshots ? Object.entries(hist.snapshots).sort().map(([d, s]) => ({date: d, spot: s.spot, exp: norm(s.expiries)})) : [];
+  if (real.length >= 2) {
+    SNAPS = real;
+    const gaps = real.slice(1).map((s, i) => gapDays(real[i].date, s.date)).reduce((a, b) => a + b, 0);
+    if (real.length < 6 || gaps) {
+      $("#demo").hidden = false; $("#demo").style.cssText = "background:var(--panel2);border-color:var(--line);color:var(--mute)";
+      $("#demo").innerHTML = `ℹ <b>真實資料 ${real.length} 份快照</b>（${real.map(s => md(s.date)).join("、")}）${gaps ? `，其中有 ${gaps} 個交易日沒有可用快照，相鄰兩份之間的變化為多日合計，已在日期旁標示` : ""}${hist.dropped && hist.dropped.length ? `；已排除資料源更新中途抓到的 ${hist.dropped.map(x => md(x.key)).join("、")}` : ""}。之後每個交易日自動新增一份，最多顯示最近 6 份（5 段變化）。`;
+    }
+  } else {
     DEMO = true; SNAPS = demoSnaps(DATA.options.chain);
     $("#demo").hidden = false;
-    $("#demo").innerHTML = `⚠ <b>示意資料</b>：各履約價未平倉的歷史無法從免費來源回補，已從 ${real.length ? md(real[0].date) : "今天"} 開始每天自動存檔（目前 ${real.length} 天）。本頁<b>股價為真實每日收盤</b>、最新一天的未平倉為真實數字，<b>前 5 天的未平倉增減為模擬</b>，僅用來呈現版面；累積滿 6 天（可算出 5 天變化）後會自動改用真實資料。`;
+    $("#demo").innerHTML = `⚠ <b>示意資料</b>：真實快照目前 ${real.length} 份${real.length ? `（${real.map(s => md(s.date)).join("、")}）` : ""}，至少 2 份才能計算變化。${hist && hist.note ? esc(hist.note) + "　" : ""}本頁<b>股價為真實每日收盤</b>，<b>未平倉增減為模擬</b>，僅用來呈現版面；累積到 2 份後會自動改用真實資料。`;
   }
   controls(); render();
 })();
