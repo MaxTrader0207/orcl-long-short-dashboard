@@ -23,6 +23,11 @@ try:
              {"Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"})
     d = js.get("data") or {}; rows = ((d.get("table") or {}).get("rows")) or []
     print("NASDAQ lastTrade:", d.get("lastTrade"), "rows", len(rows), "sample:", rows[1] if len(rows) > 1 else rows)
+    n = lambda x: int(str(x).replace(",", "")) if str(x).replace(",", "").isdigit() else 0
+    rows = [r for r in rows if r.get("strike")]
+    print("NASDAQ 12/18 OI totals:", {"C": sum(n(r["c_Openinterest"]) for r in rows), "P": sum(n(r["p_Openinterest"]) for r in rows)}, "n", len(rows))
+    for k in ("90.00", "150.00", "100.00"):
+        r = next((x for x in rows if x["strike"] == k), {}); print("  NASDAQ", k, "C oi", r.get("c_Openinterest"), "vol", r.get("c_Volume"), "| P oi", r.get("p_Openinterest"), "vol", r.get("p_Volume"))
 except Exception as e:
     print("NASDAQ FAIL", e)
 # 3) Yahoo（現在的值）
