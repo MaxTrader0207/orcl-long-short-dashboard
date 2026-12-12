@@ -7,6 +7,7 @@ on:
     paths:
       - "backend/backup_sources.py"
       - "backend/extras.py"
+      - "tools/probe_oi.py"
       - ".github/workflows/check-backup.yml"
 
 jobs:
@@ -41,3 +42,7 @@ jobs:
                   print(f"FAIL {name:6} short-interest {e}")
           sys.exit(0 if ok else 1)
           PY
+      - name: Probe open-interest sources
+        run: |
+          pip install -q yfinance
+          python tools/probe_oi.py
