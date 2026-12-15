@@ -1,0 +1,12 @@
+name = "orcl-dashboard-trigger"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+REPO = "MaxTrader0207/orcl-long-short-dashboard"
+
+# 只用 1 個 Cron Trigger：每小時第 7 分執行，由 worker.js 依時間決定是否觸發
+[triggers]
+crons = ["7 * * * *"]
+
+# 密鑰請用：npx wrangler secret put GITHUB_TOKEN

@@ -39,3 +39,11 @@ docs/data/data.json            後端輸出（目前為 2026/12/04 種子資料�
 - 任一標的抓取失敗時沿用舊值，並在頁面上方顯示提示；ORCL 主資料完全沒有時 workflow 才會失敗。
 
 本專案為資訊整理，不構成投資建議。
+
+## 準時觸發（Cloudflare Worker）
+
+GitHub 自帶排程常延遲數小時甚至整天沒跑，主要觸發改由 Cloudflare Worker `orcl-dashboard-trigger`（程式在 `cloudflare/orcl-trigger/`）呼叫 workflow_dispatch；`update.yml` 裡的 GitHub 排程保留作備援。
+
+- 只用 1 個 Cron Trigger（每小時第 7 分），程式依 UTC 時間決定是否觸發：15、17 點（未平倉，週一至五）、22 點（收盤行情，週一至五）、01 點（行情備援，週二至六）。
+- 設定：變數 `REPO`、密鑰 `GITHUB_TOKEN`（fine-grained token，只授權本 repo 的 Actions: Read and write）。
+- 打開 Worker 網址可檢查 token 是否可用並列出最近執行，不會觸發執行。
