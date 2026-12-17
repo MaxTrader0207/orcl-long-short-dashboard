@@ -10,6 +10,10 @@ on:
       - "tools/probe_oi.py"
       - ".github/workflows/check-backup.yml"
 
+# 只給唯讀權限：這個 workflow 不需要寫入 repo
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
