@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-25T07:00:53Z",
+ "updated_at": "2026-12-25T09:30:44Z",
  "source": "yfinance",
  "errors": [],
  "instruments": [
@@ -512,7 +512,7 @@
   "rating": "strong_buy"
  },
  "ownership": {
-  "inst_pct": 44.175,
+  "inst_pct": 44.173,
   "insider_pct": 37.087002000000005,
   "top_holders": [
    {
@@ -558,12 +558,12 @@
   ]
  },
  "short": {
-  "shares": 51259257.0,
-  "prior_shares": 46405138.0,
-  "pct_float": 2.5999999,
-  "pct_out": 1.63,
-  "days_to_cover": 1.31,
-  "asof": "2026-11-30"
+  "shares": 55258790.0,
+  "prior_shares": 52367533.0,
+  "pct_float": 2.7999999,
+  "pct_out": 1.76,
+  "days_to_cover": 1.53,
+  "asof": "2026-12-15"
  },
  "options": {
   "total_oi": 3308149.0,
@@ -3526,7 +3526,7 @@
     "r5d": 6.245444424726299,
     "r1m": -5.9460221534006985,
     "r3m": -9.42297631075617,
-    "ytd": -2.7133814519494037
+    "ytd": -2.713387641848841
    },
    {
     "ticker": "AMZN",
@@ -4351,6 +4351,6 @@
   "lag": 0,
   "stale_instruments": [],
   "notes": [],
-  "checked_at": "2026-12-25T07:00:53Z"
+  "checked_at": "2026-12-25T09:30:44Z"
  }
 }
