@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-31T22:20:59Z",
+ "updated_at": "2026-12-31T23:59:08Z",
  "source": "yfinance",
  "errors": [],
  "instruments": [
@@ -4411,6 +4411,6 @@
   "lag": 0,
   "stale_instruments": [],
   "notes": [],
-  "checked_at": "2026-12-31T22:20:59Z"
+  "checked_at": "2026-12-31T23:59:08Z"
  }
 }
