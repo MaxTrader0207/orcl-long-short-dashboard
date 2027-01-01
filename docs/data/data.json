@@ -1,5 +1,5 @@
 {
- "updated_at": "2027-01-01T10:13:22Z",
+ "updated_at": "2027-01-01T21:31:40Z",
  "source": "yfinance",
  "errors": [],
  "instruments": [
@@ -491,7 +491,7 @@
   "prev_close": 113.41999816894531,
   "asof": "2026-12-31",
   "volume": 19478300.0,
-  "avg_volume": 35401439.0,
+  "avg_volume": 35306506.0,
   "market_cap": 348604203008.0,
   "shares_out": 3139447000.0,
   "high52": 250.25,
@@ -4405,6 +4405,6 @@
   "lag": 0,
   "stale_instruments": [],
   "notes": [],
-  "checked_at": "2027-01-01T10:13:22Z"
+  "checked_at": "2027-01-01T21:31:40Z"
  }
 }
